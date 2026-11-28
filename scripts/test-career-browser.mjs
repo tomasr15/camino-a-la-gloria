@@ -24,7 +24,10 @@ await page.route(`${supabaseURL}/**`, async route => {
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'content-type': 'application/json' };
   const reply = (data, status = 200) => route.fulfill({ status, headers, body: JSON.stringify(data) });
   if (req.method() === 'OPTIONS') return reply({});
-  if (url.includes('/functions/v1/careers')) return reply({ careers: [{ id: 'career-test', manager_name: 'Tomás', reputation: 20, created_at: '2026-01-01' }] });
+  if (url.includes('/functions/v1/careers')) {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    return reply({ careers: [{ id: 'career-test', manager_name: 'Tomás', reputation: 20, created_at: '2026-01-01' }] });
+  }
   if (url.includes('/functions/v1/game')) {
     if (req.method() === 'GET') return reply({ version, game: state ? publicView(state) : null, clubs, isSynthetic: false });
     const body = req.postDataJSON(); decisions.push(body);
@@ -36,9 +39,10 @@ await page.route(`${supabaseURL}/**`, async route => {
   }
   if (url.includes('/functions/v1/narrative')) {
     const input = req.postDataJSON(); narrativeCalls.push(input);
+    await new Promise(resolve => setTimeout(resolve, 350));
     if (narrativeMode === 'failure') return reply({ error: 'synthetic narrative outage' }, 503);
     const fixtureId = input.fixtureId;
-    return reply({ source: 'fallback', reason: 'test_fixture', narrative: { matchId: `career-test/${input.season}/${fixtureId}`, title: 'Crónica de prueba', body: 'Respuesta simulada de narrativa; el resultado del motor ya está confirmado.' } });
+    return reply({ source: 'fallback', reason: 'test_fixture', narrative: { matchId: narrativeMode === 'mismatch' ? 'another-match' : `career-test/${input.season}/${fixtureId}`, title: 'Crónica de prueba', body: 'Respuesta simulada de narrativa; el resultado del motor ya está confirmado.' } });
   }
   return reply(session);
 });
@@ -75,9 +79,16 @@ try {
   await page.getByRole('button', { name: 'Jugar partido', exact: false }).click();
   await page.getByRole('button', { name: 'Empezar partido', exact: true }).waitFor();
   assert(decisions.filter(d => d.command.type === 'start').length === 0, 'Pregame must not start the engine');
+  assert(narrativeCalls.length === 0 && await page.getByRole('heading', { name: 'Crónica del partido' }).count() === 0, 'No narrative before kickoff');
+  assert(await page.locator('a[href="/carrera"]').count() === 0, 'No Carrera link before kickoff');
+  const timeline = page.getByRole('region', { name: 'Cronología del partido' });
+  const beforeFinal = await timeline.boundingBox();
   await page.getByRole('button', { name: 'Empezar partido', exact: true }).click();
   await page.getByRole('heading', { name: 'Acontecimientos', exact: true }).waitFor({ state: 'attached' });
   const start = decisions.find(d => d.command.type === 'start')?.command;
+  assert(await page.locator('a[href="/carrera"]').count() === 0, 'No Carrera link during live match');
+  const possessionValues = await page.locator('section[aria-label^="Estadísticas de"] > div:first-of-type strong').allTextContents();
+  assert(possessionValues.length === 2 && possessionValues.reduce((sum, value) => sum + parseInt(value), 0) === 100, 'Simulated possession totals 100%');
   assert(start?.formation === '4-3-3' && start.tactic === 'offensive' && start.lineup.length === 11, 'POST start must include the selected valid selection');
 
   const shotStatus = page.locator('p[role="status"][class*="result"]');
@@ -99,7 +110,27 @@ try {
   assert(shotCount > 0, 'Seed must exercise a controlled shot');
   assert(state.round === 2 && state.results.length === 4, 'Completed match commits the round');
   assert(new Set(state.lastMatch.shots.map(s => s.id)).size === state.lastMatch.shots.length, 'Events must be unique');
+  const afterFinal = await timeline.boundingBox();
+  assert(Math.abs(beforeFinal.height - afterFinal.height) < 1 && Math.abs(beforeFinal.y - afterFinal.y) < 1, 'Final must preserve timeline height and position');
+  await page.getByText('Respuesta simulada de narrativa; el resultado del motor ya está confirmado.').waitFor();
+  assert(narrativeCalls.length === 1 && narrativeCalls[0].fixtureId === state.lastMatch.id && narrativeCalls[0].season === state.season, 'One narrative request for the confirmed fixture');
+  const checkViewport = async () => {
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow');
+    const box = await timeline.boundingBox();
+    const chronicle = await page.getByRole('region', { name: 'Crónica del partido' }).boundingBox();
+    assert(Math.abs(box.width - chronicle.width) < 1 && chronicle.y >= box.y + box.height + 15, 'Chronicle follows full-size timeline with matching width and spacing');
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await checkViewport();
+  await page.screenshot({ path: 'tmp/match-chronicle-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkViewport();
+  await page.screenshot({ path: 'tmp/match-chronicle-mobile.png' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  narrativeMode = 'failure';
   await page.getByRole('link', { name: 'Volver a Carrera', exact: true }).click();
+  await page.waitForURL('**/carrera?volver=partido');
+  assert(await page.getByRole('heading', { name: /Todo empieza/ }).count() === 0, 'Return must not flash the career access screen');
   await page.getByText(/Último resultado:/).waitFor();
 
   const startsBeforeAuto = decisions.filter(d => d.command.type === 'start').length;
@@ -109,7 +140,18 @@ try {
   await page.getByRole('button', { name: 'Empezar partido', exact: true }).click();
   await page.getByRole('heading', { name: 'Final del encuentro' }).waitFor({ state: 'attached' });
   assert(state.round === 3 && state.results.length === 8, 'Automatic mode commits the next round');
-  assert(narrativeCalls.length === 0, 'Removed narrative panels must not issue requests');
+  await page.getByText('La crónica no está disponible. El resultado y tu progreso están guardados.').waitFor();
+  assert(narrativeCalls.length === 2 && narrativeCalls[1].fixtureId === state.lastMatch.id && narrativeCalls[0].fixtureId !== narrativeCalls[1].fixtureId, 'Next fixture requests its own narrative once; no automatic retries');
+  await checkViewport();
+  narrativeMode = 'mismatch';
+  await page.reload();
+  await page.getByText('Preparando la crónica…').waitFor();
+  await page.getByText('La crónica no está disponible. El resultado y tu progreso están guardados.').waitFor();
+  assert(await page.getByText('Respuesta simulada de narrativa; el resultado del motor ya está confirmado.').count() === 0, 'Reject a narrative for another match');
+  narrativeMode = 'success';
+  await page.reload();
+  await page.getByText('Respuesta simulada de narrativa; el resultado del motor ya está confirmado.').waitFor();
+  assert(state.round === 3 && state.results.length === 8 && narrativeCalls.length === 4, 'Reload retrieves the same fixture without changing results');
   await page.getByRole('link', { name: 'Volver a Carrera', exact: true }).click();
   await page.getByText(/Último resultado:/).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -120,6 +162,17 @@ try {
   }
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   await page.screenshot({ path: `${screenshotDir}/career-editor-mobile.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Jugar partido', exact: false }).click();
+  await page.getByRole('button', { name: 'Empezar partido', exact: true }).click();
+  await page.getByRole('button', { name: 'Patear', exact: true }).waitFor();
+  const roundBeforeExit = state.round;
+  await page.goto(`${baseURL}/carrera?volver=partido`);
+  await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
+  assert(state.round === roundBeforeExit + 1 && state.phase !== 'playing', 'Leaving completes the current fixture automatically');
+  const committedResults = state.results.length;
+  await page.goto(`${baseURL}/carrera/partido`);
+  await page.getByRole('heading', { name: 'Final del encuentro' }).waitFor({ state: 'attached' });
+  assert(await page.getByRole('button', { name: 'Patear', exact: true }).count() === 0 && state.results.length === committedResults, 'Reentry shows saved final without replay or duplicate results');
   assert(errors.length === 0, `Browser exceptions: ${errors.join('; ')}`);
   writeFileSync(`${screenshotDir}/career-browser.json`, JSON.stringify({ date: new Date().toISOString(), environment: 'Local Next.js; all Supabase HTTP intercepted; real deterministic game engine; synthetic session; explicit kickoff and match route; no Gemini/live Supabase calls', passed: true, checks: ['editor formation and tactic', 'invalid lineup disables start', 'recommended lineup valid', 'draft survives reload', 'start command carries selected formation/tactic/11 players', 'explicit kickoff for manual and automatic modes', 'match route and automatic return to career', 'final shot notice disappears', 'manual shot uses animated meter and confirmed engine event', 'mobile 390px navigation/editor without horizontal overflow', 'no page errors'] }, null, 2));
   console.log('PASS career browser flow (intercepted API, real local engine)');

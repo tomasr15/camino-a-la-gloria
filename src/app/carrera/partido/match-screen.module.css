@@ -238,3 +238,21 @@
   min-height: 44px;
   padding: 12px 24px;
 }
+
+.centerColumn {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.2dvh, 24px);
+}
+.screen { height: auto; min-height: 100dvh; }
+.matchBody { flex: none; grid-template-rows: auto; }
+.centerColumn > .timeline { flex: none; height: max(320px, 55.5dvh); }
+.centerColumn > section + section { flex: none; }
+@media (max-width: 760px) {
+  .centerColumn { grid-column: 1 / -1; grid-row: 2; }
+  .matchBody { grid-template-rows: auto auto; }
+  .centerColumn > .timeline { height: max(320px, calc(100dvh - 320px)); }
+}

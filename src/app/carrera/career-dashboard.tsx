@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Club, Command, Direction, Selection } from '../../../supabase/functions/_shared/game/model';
-import { careerOverview, GameRequestError, readGame, sendDecision, type Decision, type GameSnapshot } from '@/lib/career-game';
+import { careerOverview, GameRequestError, readSettledGame, sendDecision, type Decision, type GameSnapshot } from '@/lib/career-game';
 import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import styles from './career-dashboard.module.css';
@@ -61,13 +61,9 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   }, [pendingEventId, tab]);
 
   useEffect(() => {
-    if (game?.phase === 'playing' && !busy && !pending) router.replace('/carrera/partido');
-  }, [game?.phase, busy, pending, router]);
-
-  useEffect(() => {
     alive.current = true;
     let cancelled = false;
-    readGame(getSupabase()!).then(data => { if (!cancelled) acceptSnapshot(data); }).catch(error => { if (!cancelled) setMessage(error instanceof Error ? error.message : 'No pudimos cargar la carrera.'); }).finally(() => { if (!cancelled) setBusy(false); });
+    readSettledGame(getSupabase()!).then(data => { if (!cancelled) acceptSnapshot(data); }).catch(error => { if (!cancelled) setMessage(error instanceof Error ? error.message : 'No pudimos cargar la carrera.'); }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; alive.current = false; };
     // The dashboard is keyed by career/user. Load once for that mounted identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +82,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   async function refresh() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setMessage(''); setMeter(null);
-    try { const data = await readGame(getSupabase()!); if (alive.current) acceptSnapshot(data); }
+    try { const data = await readSettledGame(getSupabase()!); if (alive.current) acceptSnapshot(data); }
     catch (error) { if (alive.current) setMessage(error instanceof Error ? error.message : 'No pudimos actualizar.'); }
     finally { lock.current = false; if (alive.current) setBusy(false); }
   }

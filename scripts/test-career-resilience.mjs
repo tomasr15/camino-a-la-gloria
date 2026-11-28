@@ -98,9 +98,9 @@ try {
   await page.getByText(/La partida cambió o no es compatible/).waitFor();
   assert(posts.length === beforeStale + 1, '409 does not silently replay the action');
   await page.reload();
-  await page.getByRole('heading', { name: state.phase === 'playing' ? 'Acontecimientos' : 'Final del encuentro' }).waitFor({ state: 'attached' });
-  assert(posts.length === beforeStale + 1, 'Reload recovers authoritative state without POST');
-  results.push({ scenario: '409 recovers persisted game on reload without another decision', passed: true });
+  await page.getByRole('heading', { name: 'Final del encuentro' }).waitFor({ state: 'attached' });
+  assert(posts.slice(beforeStale + 1).every(post => post.command.type === 'auto') && state.phase !== 'playing', 'Reload completes the interrupted fixture without replaying start');
+  results.push({ scenario: '409 recovery completes interrupted match through auto without replaying start', passed: true });
 
   // Finish only this fixture in the intercepted server to prepare the error scenarios.
   if (state.phase === 'playing') {
@@ -117,7 +117,7 @@ try {
     results.push({ scenario: `HTTP ${status} displays error and preserves state`, passed: true });
   }
   assert(errors.length === 0, `Browser errors: ${errors.join('; ')}`);
-  assert(narrativeCalls.length === 0, 'Removed narrative panel must not request narratives');
+  assert(narrativeCalls.every(input => input.season === state.season && state.results.some(result => result.id === input.fixtureId)), 'Narratives must refer only to confirmed results');
   mkdirSync('docs/evidencias', { recursive: true });
   writeFileSync(evidencePath, JSON.stringify({
     generatedAt: new Date().toISOString(),

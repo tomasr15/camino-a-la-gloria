@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Direction, Selection } from '../../../../supabase/functions/_shared/game/model';
 import { readDraft, validSelection } from '@/lib/lineup-draft';
-import { GameRequestError, readGame, sendDecision, type Decision, type GameSnapshot } from '@/lib/career-game';
+import { GameRequestError, readSettledGame, sendDecision, simulatedPossession, type Decision, type GameSnapshot } from '@/lib/career-game';
 import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import MatchArena, { type ConfirmedShot } from '../match-arena';
+import MatchNarrative from '../match-narrative';
 import styles from './match-screen.module.css';
 
 type Event = NonNullable<NonNullable<GameSnapshot['game']>['match']>['events'][number];
@@ -26,6 +27,8 @@ export default function MatchScreen() {
   const [startRetry, setStartRetry] = useState<Decision | null>(null);
   const lock = useRef(false);
   const mounted = useRef(true);
+  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeMatch = useRef<{ fixtureId: string; season: number } | null>(null);
   const game = snapshot?.game;
   const preparing = Boolean(preparation && game?.phase === 'ready' && game.season === preparation.season && game.round === preparation.round);
   const fixture = preparing ? game?.calendar.find(item => item.round === game.round && (item.home === game.clubId || item.away === game.clubId)) : null;
@@ -41,7 +44,12 @@ export default function MatchScreen() {
 
   useEffect(() => {
     mounted.current = true;
-    void readGame(getSupabase()!).then(data => {
+    if (exitTimer.current) clearTimeout(exitTimer.current);
+    const finishOnExit = () => {
+      if (activeMatch.current) void readSettledGame(getSupabase()!, activeMatch.current).catch(() => { /* Recover on the next authenticated load. */ });
+    };
+    window.addEventListener('pagehide', finishOnExit);
+    void readSettledGame(getSupabase()!).then(data => {
       if (!mounted.current) return;
       const params = new URLSearchParams(window.location.search);
       const loadedGame = data.game;
@@ -57,7 +65,12 @@ export default function MatchScreen() {
     }).catch(error => {
       if (mounted.current) setMessage(error instanceof GameRequestError ? withReference(error.message, error.reference) : 'No pudimos cargar el partido.');
     }).finally(() => { if (mounted.current) setBusy(false); });
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('pagehide', finishOnExit);
+      // Let Strict Mode replay cancel cleanup; a real route exit completes auto.
+      exitTimer.current = setTimeout(finishOnExit, 0);
+    };
   }, []);
 
   useEffect(() => {
@@ -97,6 +110,7 @@ export default function MatchScreen() {
       }
       if (!mounted.current) return;
       setSnapshot({ ...snapshot, ...receipt });
+      activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setStartRetry(null);
       setPreparation(null);
     } catch (error) {
@@ -119,6 +133,7 @@ export default function MatchScreen() {
       const receipt = await sendDecision(getSupabase()!, decision);
       if (!mounted.current) return;
       const updated = { ...snapshot, ...receipt };
+      activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setSnapshot(updated); setPending(null); setAccepted(false);
       const event = (receipt.game?.match ?? receipt.game?.lastMatch)?.events.find(item => item.id === pendingEvent.id);
       if (event) setFeedback({ id: event.id, minute: event.minute, goal: event.goal === true, direction, player: playerName(event.playerId) });
@@ -136,9 +151,11 @@ export default function MatchScreen() {
     const teamEvents = events.filter(event => event.clubId === teamId);
     const shots = teamEvents.length + (pendingEvent?.clubId === teamId ? 1 : 0);
     const scored = teamEvents.filter(event => event.goal).length;
+    const possession = match && game ? simulatedPossession(game.season, match.id, match.home, events) : { home: 50, away: 50 };
+    const share = preparing ? 50 : teamId === match?.home ? possession.home : possession.away;
     return <section className={styles.stats} aria-label={`Estadísticas de ${teamName ?? 'equipo'}`}>
       <h2>{teamName}</h2>
-      <div className={styles.stat}><span>Posesión</span><strong>—</strong><small>Sin dato del simulador</small></div>
+      <div className={styles.stat}><span>Posesión</span><strong>{share}%</strong><small>Posesión simulada</small></div>
       <div className={styles.stat}><span>Tiros</span><strong>{shots}</strong><small>Registrados hasta ahora</small></div>
       <div className={styles.stat}><span>Ocasiones</span><strong>{shots}</strong><small>{scored} convertidas</small></div>
     </section>;
@@ -170,6 +187,7 @@ export default function MatchScreen() {
     </header>
     <div className={styles.matchBody}>
       {teamStats(match.home, home?.name)}
+      <div className={styles.centerColumn}>
       <section className={styles.timeline} aria-label="Cronología del partido">
         <div className={styles.timelineHead}><h1>{isFinal ? 'Final del encuentro' : 'Acontecimientos'}</h1></div>
         {preparing && <div className={styles.kickoff}>
@@ -196,10 +214,12 @@ export default function MatchScreen() {
           {!displayEvents.length && !pendingEvent && <li className={styles.quiet}>El encuentro todavía no registra ocasiones.</li>}
         </ol>}
       </section>
+      {isFinal && game && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}
+      </div>
       {teamStats(match.away, away?.name)}
     </div>
     <footer className={styles.footer}>
-      {isFinal ? <Link className="button secondary" href="/carrera?volver=partido"><span aria-hidden="true">←</span> Volver a Carrera</Link> : <Link href="/carrera">← Carrera</Link>}
+      {isFinal && <Link className="button secondary" href="/carrera?volver=partido"><span aria-hidden="true">←</span> Volver a Carrera</Link>}
       {busy && <span role="status">Guardando la jugada…</span>}
     </footer>
   </main>;
