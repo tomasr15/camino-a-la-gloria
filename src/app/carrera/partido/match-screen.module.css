@@ -256,3 +256,5 @@
   .matchBody { grid-template-rows: auto auto; }
   .centerColumn > .timeline { height: max(320px, calc(100dvh - 320px)); }
 }
+/* Official crest: no shield shape or fill, the image keeps its own outline. */
+.crest[data-crest]{background:none;clip-path:none}.crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0006)}

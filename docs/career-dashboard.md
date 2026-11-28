@@ -17,7 +17,7 @@ El menú real de `/carrera` carga `game` después de recuperar o crear la carrer
 
 El cliente reutiliza `invokeFunction` y `bestLineup`. `start` utiliza el once recomendado 4-4-2 equilibrado, anunciado en la interfaz: no hay un editor persistido del once en la pantalla anterior. Simular encadena `start` con `auto` solamente si quedan ocasiones. Jugar permite resolver `shoot` desde el menú; no modifica el motor. Las decisiones retienen UUID y expectedVersion ante respuesta incierta. Los errores 4xx liberan la acción y permiten actualizar; los fallos inciertos permiten reintentar la misma decisión. El componente se desmonta al cambiar la sesión.
 
-El contrato no contiene fechas reales ni escudos. La interfaz muestra jornadas y distintivos con iniciales identificados como tales. La liga de ocho equipos es la competición de la carrera; el origen de planteles sigue siendo el dataset existente. No se agregaron fechas, clubes, resultados ni clasificaciones estáticas en la aplicación.
+El contrato no contiene fechas reales. Los escudos oficiales se cargan desde la URL del proveedor que trae el dataset (`docs/dataset.md`); si no hay escudo o la imagen falla, se muestran las iniciales del club. La liga de ocho equipos es la competición de la carrera; el origen de planteles sigue siendo el dataset existente. No se agregaron fechas, clubes, resultados ni clasificaciones estáticas en la aplicación.
 
 ## Fondo
 
