@@ -11,12 +11,13 @@
 .supplementary:empty{display:none}
 /* The desktop menu budgets real viewport height; smaller/zoomed windows retain document scrolling. */
 @media(min-width:1100px) and (min-height:720px){
-  .singleScreen .content{height:100dvh;min-height:720px;max-width:1680px;padding:10px 24px;display:flex;flex-direction:column;gap:6px}
-  .singleScreen .header{margin:0;gap:16px;min-height:48px;flex-shrink:0}
-  .singleScreen .manager{gap:12px}.singleScreen .manager strong{font-size:19px}.singleScreen .manager p{font-size:11px;line-height:1.2;margin:1px 0}
-  .singleScreen .clubMark{width:36px;height:43px;font-size:15px}.singleScreen .summary{gap:18px}.singleScreen .summary b{font-size:18px;margin-top:2px}
-  .singleScreen .nav{margin:0;flex-shrink:0}.singleScreen .nav button{padding:10px 24px;font-size:13px}
-  .singleScreen .feedback{min-height:0;margin:0;font-size:12px;flex-shrink:0}.singleScreen .feedback:empty{display:none}
+  .dashboard .content{max-width:1680px;padding:10px 24px;display:flex;flex-direction:column;gap:6px}
+  .singleScreen .content{height:100dvh;min-height:720px}
+  .dashboard .header{margin:0;gap:16px;min-height:48px;flex-shrink:0}
+  .dashboard .manager{gap:12px}.dashboard .manager strong{font-size:19px}.dashboard .manager p{font-size:11px;line-height:1.2;margin:1px 0}
+  .dashboard .clubMark{width:36px;height:43px;font-size:15px}.dashboard .summary{gap:18px}.dashboard .summary b{font-size:18px;margin-top:2px}
+  .dashboard .nav{margin:0;flex-shrink:0}.dashboard .nav button{padding:10px 24px;font-size:13px}
+  .dashboard .feedback{min-height:0;margin:0;font-size:12px;flex-shrink:0}.dashboard .feedback:empty{display:none}
   .singleScreen .board{flex:1;min-height:0;grid-template-rows:minmax(155px,1fr) minmax(194px,1.15fr) minmax(118px,.65fr);gap:8px}
   .singleScreen .card{padding:8px 14px;box-shadow:0 5px 15px #0002}
   .singleScreen .card h1{font-size:clamp(24px,2.2vw,34px);margin:4px 0 6px;letter-spacing:-1px}

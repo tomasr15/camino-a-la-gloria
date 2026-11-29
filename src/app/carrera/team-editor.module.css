@@ -1,0 +1,195 @@
+.editor {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 242px;
+  grid-template-areas: 'controls pitch details' 'bench bench bench' 'note note note';
+  align-items: start;
+  gap: 20px 16px;
+  min-width: 0;
+  padding-top: 4px;
+}
+.panel {
+  min-width: 0;
+  background: linear-gradient(135deg, #1a2a20ed, #101c16ed);
+  border: 1px solid #71826370;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0002;
+}
+.controls { grid-area: controls; padding: 22px 18px; }
+.eyebrow { margin: 0 0 9px; color: var(--muted); font-size: 9px; letter-spacing: 1.5px; font-weight: 700; line-height: 1.5; }
+.controls h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 24px; line-height: 1.1; }
+.editor label { display: block; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 400; }
+.controls label + label { margin-top: 20px; }
+.editor select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  margin-top: 8px;
+  padding: 10px 9px;
+  border: 1px solid #73846470;
+  border-radius: 5px;
+  background: #14221b;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  color-scheme: dark;
+}
+.editor select:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.recommend, .selectionAction {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px;
+  border: 1px solid #d3ef6a99;
+  border-radius: 5px;
+  background: #d3ef6a08;
+  color: var(--lime);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.recommend { margin-top: 24px; }
+.recommend:hover:not(:disabled), .selectionAction:hover:not(:disabled) { background: #d3ef6a18; }
+.editor select:disabled, .editor button:disabled { opacity: .5; cursor: not-allowed; }
+.instructions { padding-top: 19px; margin: 24px 0 12px; border-top: 1px solid #71826340; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.positionLegend { margin: 0; color: var(--lime); font-size: 10px; letter-spacing: .5px; }
+
+/* Only the field has perspective. Upright cards retain their own aspect ratio. */
+.pitch {
+  grid-area: pitch;
+  position: relative;
+  min-width: 0;
+  min-height: 520px;
+  width: 100%;
+  aspect-ratio: 1.35;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.pitchLines { position: absolute; inset: 0; width: 100%; height: 100%; color: #c7d5b24f; z-index: -1; filter: drop-shadow(0 12px 12px #0003); }
+.pitchRow { position: absolute; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: space-evenly; gap: 10px; }
+.forwards { top: 13%; width: 62%; }
+.midfielders { top: 38%; width: 88%; }
+.defenders { top: 64%; width: 97%; }
+.goalkeeper { top: 87%; width: 24%; }
+.slot { flex: 1; min-width: 0; max-width: 102px; }
+.playerCard {
+  --shirt-seam: #d8dca6;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+  width: 100%;
+  aspect-ratio: .9;
+  padding: 0;
+  border: 1px solid #abb77c;
+  border-radius: 42% 42% 9px 9px / 14% 14% 6px 6px;
+  background: #17291c;
+  color: #24301c;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 12px #0003;
+  font: inherit;
+}
+.cardFace { display: flex; position: relative; flex: 1; min-height: 0; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(130deg, #e0e0ac, #bec681); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cardPosition { position: absolute; top: 14%; left: 12%; font-size: 12px; font-weight: 800; line-height: 1; }
+.shirt { display: block; width: 39%; height: auto; max-height: 40%; margin-top: 14%; color: #46502e; }
+.playerName { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; height: 3em; padding: 3px 4px; color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.25; text-align: center; overflow-wrap: anywhere; border-top: 1px solid #a9b67a60; border-radius: 0 0 7px 7px; }
+.playerCard[aria-pressed='true'] { border-color: var(--lime); outline: 2px solid #d3ef6a99; outline-offset: 2px; }
+.playerCard[aria-pressed='true'] .playerName { color: var(--lime); }
+.playerCard:hover { border-color: var(--lime); }
+.playerCard:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+.emptySlot { display: flex; width: 100%; aspect-ratio: .9; flex-direction: column; justify-content: center; align-items: center; gap: 6px; border: 1px dashed #c7d5b280; border-radius: 9px; background: #12231b99; color: var(--muted); font-size: 11px; }
+.vacancyMark { font-size: 24px; font-weight: 400; line-height: 1; }
+.emptySlot small { font-size: 10px; }
+
+.details { grid-area: details; padding: 20px 18px; }
+.lineupSummary h2 { margin: 0 0 14px; color: var(--lime); font-size: 18px; letter-spacing: -.3px; }
+.lineupStatus { margin: 0; font-size: 12px; line-height: 1.5; }
+.lineupStatus strong { display: block; font-size: 15px; margin-bottom: 5px; }
+.lineupStatus > span { display: block; color: var(--muted); }
+.valid::before, .incomplete::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; background: #c2d68d; border-radius: 50%; vertical-align: middle; }
+.incomplete::before { background: #d9bd81; }
+.positionCounts { display: grid; gap: 8px; padding-top: 14px; margin: 14px 0 0; border-top: 1px solid #71826345; }
+.positionCounts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; }
+.positionCounts dt { color: var(--muted); }
+.positionCounts dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.extras { margin-top: 12px; font-size: 11px; }
+.extras p { color: var(--muted); line-height: 1.5; }
+.extras button { display: block; padding: 6px 0; border: 0; background: transparent; color: var(--lime); text-align: left; cursor: pointer; }
+.playerDetails { margin-top: 18px; padding-top: 18px; border-top: 1px solid #71826360; min-width: 0; }
+.playerDetails .eyebrow { font-size: 8px; letter-spacing: 1.3px; }
+.playerDetails h3 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.4px; line-height: 1.2; overflow-wrap: anywhere; }
+.playerRole { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.attributes { display: grid; gap: 11px; margin: 20px 0; }
+.attributes > div { display: flex; align-items: center; gap: 12px; font-size: 11px; }
+.attributes dt { width: 49px; flex-shrink: 0; color: var(--muted); }
+.attributes dd { display: flex; flex: 1; min-width: 0; align-items: center; gap: 9px; margin: 0; }
+.attributes dd > span { width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.attributes meter { width: 100%; min-width: 0; height: 7px; flex: 1; appearance: none; background: #81927435; border-radius: 10px; border: 0; }
+.attributes meter::-webkit-meter-bar { height: 7px; background: #81927435; border: 0; border-radius: 10px; }
+.attributes meter::-webkit-meter-optimum-value { background: #c6d48f; border-radius: 10px; }
+.attributes meter::-moz-meter-bar { background: #c6d48f; border-radius: 10px; }
+.replacement { margin-bottom: 13px; }
+.selectionAction { font-size: 11px; min-height: 40px; }
+
+.bench { grid-area: bench; display: flex; align-items: center; gap: 22px; padding: 14px 20px; }
+.bench h2 { flex: 0 0 auto; margin: 0; color: var(--lime); font-size: 12px; line-height: 1.6; letter-spacing: .4px; }
+.bench h2 span { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.benchRail { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: 18px; overflow-x: auto; padding: 5px 5px 11px; scrollbar-color: #84936a #132018; scrollbar-width: thin; }
+.benchRail:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.benchRail .playerCard { flex: 0 0 86px; width: 86px; }
+.benchRail .cardPosition { font-size: 11px; }
+.benchRail .playerName { font-size: 10px; }
+.benchEmpty { color: var(--muted); font-size: 12px; }
+.draftNote { grid-area: note; margin: -6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.7; text-align: center; }
+
+@container (max-width: 500px) {
+  .pitchRow { gap: 7px; }
+  .cardPosition { font-size: 11px; }
+  .playerName { font-size: 10px; height: 3.75em; }
+}
+@media (min-width: 1600px) {
+  .pitch { aspect-ratio: 1.5; }
+}
+@media (max-width: 1199px) {
+  .editor { grid-template-columns: minmax(0, 1fr) 230px; grid-template-areas: 'controls controls' 'pitch details' 'bench bench' 'note note'; }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; padding: 16px 20px; }
+  .controlsHeading { margin-right: auto; }
+  .controls h1 { font-size: 24px; margin: 0; }
+  .controls .eyebrow { margin-bottom: 4px; }
+  .controls label { flex: 1 1 130px; max-width: 200px; }
+  .controls label + label { margin-top: 0; }
+  .recommend { margin: 19px 0 0; width: auto; }
+  .instructions, .positionLegend { display: none; }
+  .pitch { aspect-ratio: 1.35; }
+}
+@media (max-width: 760px) {
+  .editor { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'controls' 'pitch' 'bench' 'details' 'note'; gap: 18px; }
+  .controls { gap: 14px 12px; padding: 16px; }
+  .controlsHeading { flex-basis: 100%; }
+  .controls label { flex-basis: calc(50% - 6px); max-width: none; }
+  .recommend { margin: 0; width: 100%; }
+  .pitch { aspect-ratio: 1.14; }
+  .pitchRow { gap: 8px; }
+  .details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; padding: 20px; }
+  .playerDetails { margin: 0; padding: 0 0 0 20px; border-top: 0; border-left: 1px solid #71826360; }
+  .bench { display: block; padding: 12px; }
+  .bench h2 { display: flex; gap: 8px; margin-bottom: 8px; }
+  .benchRail { gap: 12px; }
+  .benchRail .playerCard { width: 80px; flex-basis: 80px; }
+  .draftNote { padding-inline: 4px; text-align: left; }
+}
+@media (max-width: 430px) {
+  .pitch { aspect-ratio: .74; min-height: 0; }
+  .pitchRow { gap: 6px; }
+  .midfielders { width: 97%; }
+  .defenders { width: 99%; }
+  .forwards { width: 69%; }
+  .goalkeeper { width: 26%; }
+  .details { display: block; padding: 18px; }
+  .playerDetails { margin-top: 18px; padding: 18px 0 0; border-left: 0; border-top: 1px solid #71826360; }
+  .attributes > div { font-size: 12px; }
+  .attributes meter, .attributes meter::-webkit-meter-bar { height: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playerCard, .recommend, .selectionAction { transition: border-color .15s, background .15s; }
+}

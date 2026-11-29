@@ -56,11 +56,11 @@ try {
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
 
   await page.getByRole('button', { name: 'Equipo', exact: true }).click();
-  const formation = page.locator('select').nth(0);
+  const formation = page.locator('select[aria-label="Formación"]');
   await formation.selectOption('4-3-3');
-  await page.locator('select').nth(1).selectOption('offensive');
-  const selected = page.locator('input[type=checkbox]:checked').first();
-  await selected.uncheck();
+  await page.locator('select[aria-label="Táctica"]').selectOption('offensive');
+  await page.getByRole('group', { name: /Once titular en formación/ }).locator('[data-player-id]').first().click();
+  await page.getByRole('button', { name: 'Quitar del once', exact: true }).click();
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Jugar partido', exact: false }).isDisabled(), 'Invalid lineup must disable start');
   await page.reload();
@@ -158,7 +158,7 @@ try {
   for (const name of ['Central', 'Equipo', 'Tabla', 'Calendario']) {
     await page.getByRole('button', { name, exact: true }).click();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mobile overflow in ${name}`);
-    if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Tu once. Tu idea.' }).isVisible(), 'Team editor should render on mobile');
+    if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Equipo', exact: true }).isVisible(), 'Team editor should render on mobile');
   }
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   await page.screenshot({ path: `${screenshotDir}/career-editor-mobile.png`, fullPage: true });

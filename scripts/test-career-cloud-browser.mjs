@@ -50,7 +50,7 @@ try {
   await check('team, standings and calendar render', async () => {
     for (const name of ['Equipo', 'Tabla', 'Calendario']) {
       await page.getByRole('button', { name, exact: true }).click();
-      await page.getByRole('heading', { name: name === 'Equipo' ? 'Tu once. Tu idea.' : name === 'Tabla' ? 'La clasificación.' : 'El camino de la temporada.' }).waitFor();
+      await page.getByRole('heading', { name: name === 'Equipo' ? 'Equipo' : name === 'Tabla' ? 'La clasificación.' : 'El camino de la temporada.' }).waitFor();
     }
   });
   await page.reload();
