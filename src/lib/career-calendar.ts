@@ -5,6 +5,14 @@ import type { Fixture, Result } from '../../supabase/functions/_shared/game/mode
 export const CAREER_CALENDAR_FIRST_YEAR = 2026;
 export type CalendarFixture = Fixture & { date: string; result?: Result };
 export type CalendarDay = { date: string; day: number; inMonth: boolean };
+export type CalendarOutcome = 'win' | 'draw' | 'loss';
+
+export function resultOutcome(result: Result | undefined, clubId: string): CalendarOutcome | null {
+  if (!result || (result.home !== clubId && result.away !== clubId)) return null;
+  const ownGoals = result.home === clubId ? result.homeGoals : result.awayGoals;
+  const rivalGoals = result.home === clubId ? result.awayGoals : result.homeGoals;
+  return ownGoals === rivalGoals ? 'draw' : ownGoals > rivalGoals ? 'win' : 'loss';
+}
 
 export function fixtureDate(season: number, round: number): string {
   if (!Number.isSafeInteger(season) || season < 1 || season > 7900 || !Number.isSafeInteger(round) || round < 1 || round > 53) {

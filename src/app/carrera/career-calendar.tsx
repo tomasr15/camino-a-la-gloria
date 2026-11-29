@@ -3,11 +3,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Club } from '../../../supabase/functions/_shared/game/model';
 import type { GameSnapshot } from '@/lib/career-game';
-import { calendarDateLabel, calendarFixtures, fixtureDate, monthDays, monthLabel, shiftMonth, type CalendarFixture } from '@/lib/career-calendar';
+import { calendarDateLabel, calendarFixtures, fixtureDate, monthDays, monthLabel, resultOutcome, shiftMonth, type CalendarFixture } from '@/lib/career-calendar';
 import ClubCrest from './club-crest';
 import styles from './career-calendar.module.css';
 
 const weekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const outcomeLabels = { win: 'Victoria', draw: 'Empate', loss: 'Derrota' };
 
 export default function CareerCalendar({ game, clubs }: { game: NonNullable<GameSnapshot['game']>; clubs: Club[] }) {
   const monthId = useId();
@@ -110,18 +111,20 @@ export default function CareerCalendar({ game, clubs }: { game: NonNullable<Game
                 const opponent = home ? fixture.away : fixture.home;
                 const ownGoals = home ? fixture.result?.homeGoals : fixture.result?.awayGoals;
                 const rivalGoals = home ? fixture.result?.awayGoals : fixture.result?.homeGoals;
+                const outcome = resultOutcome(fixture.result, game.clubId);
                 return <button type="button" key={fixture.id} className={`${styles.matchButton} ${fixture.result ? styles.played : ''}`}
+                  data-outcome={outcome ?? undefined}
                   aria-label={`Ver encuentro: ${name(fixture.home)} contra ${name(fixture.away)}, jornada ${fixture.round}${fixture.result ? `, resultado final ${fixture.result.homeGoals} a ${fixture.result.awayGoals}` : ', por jugar'}`}
                   aria-controls={detailsId} aria-pressed={selectedFixtureId === fixture.id} onClick={() => selectFixture(fixture)}>
                   <span className={styles.matchMeta}>J{fixture.round} <span>· {home ? 'L' : 'V'}</span></span>
                   <span className={styles.opponent}><ClubCrest club={club(opponent)} className={styles.cellCrest}/></span>
-                  {fixture.result && <span className={styles.cellScore} title="Los goles de tu equipo van primero">{ownGoals} – {rivalGoals}</span>}
+                  {fixture.result && <span className={styles.cellScore} aria-label={`${outcome ? outcomeLabels[outcome] : 'Resultado final'}: ${ownGoals} a ${rivalGoals}`} title={`${outcome ? outcomeLabels[outcome] : 'Resultado final'} · los goles de tu equipo van primero`}><span>{ownGoals}</span><span className={styles.scoreDivider} aria-hidden="true">–</span><span>{rivalGoals}</span></span>}
                 </button>;
               })}
             </td>)}
           </tr>)}</tbody>
         </table>
-        <footer className={styles.legend}><span><i className={styles.pendingDot}/>Por jugar</span><span><i className={styles.playedDot}/>Jugado</span><span>L · Local</span><span>V · Visitante</span></footer>
+        <footer className={styles.legend}><span><i className={styles.winDot}/>Victoria</span><span><i className={styles.drawDot}/>Empate</span><span><i className={styles.lossDot}/>Derrota</span><span>L · Local</span><span>V · Visitante</span></footer>
       </div>
 
       <button type="button" className={styles.detailToggle} onClick={revealDetails} aria-controls={detailsId}>Detalle del encuentro <span aria-hidden="true">↗</span></button>

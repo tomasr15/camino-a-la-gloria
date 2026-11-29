@@ -2,9 +2,21 @@ import { describe, expect, it } from 'vitest';
 import type { Fixture, Result } from '../supabase/functions/_shared/game/model';
 import { initialize, publicView } from '../supabase/functions/_shared/game/engine';
 import { clubs } from '../supabase/functions/_shared/game/data';
-import { calendarFixtures, fixtureDate, monthDays, monthLabel, shiftMonth } from '../src/lib/career-calendar';
+import { calendarFixtures, fixtureDate, monthDays, monthLabel, resultOutcome, shiftMonth } from '../src/lib/career-calendar';
 
 describe('career calendar date projection', () => {
+  it('classifies results from the active club perspective at home and away', () => {
+    const result = (home: string, away: string, homeGoals: number, awayGoals: number): Result => ({ id: 'fixture', round: 1, home, away, homeGoals, awayGoals });
+    expect(resultOutcome(result('club', 'rival', 3, 1), 'club')).toBe('win');
+    expect(resultOutcome(result('club', 'rival', 0, 2), 'club')).toBe('loss');
+    expect(resultOutcome(result('club', 'rival', 0, 0), 'club')).toBe('draw');
+    expect(resultOutcome(result('rival', 'club', 1, 3), 'club')).toBe('win');
+    expect(resultOutcome(result('rival', 'club', 4, 2), 'club')).toBe('loss');
+    expect(resultOutcome(result('rival', 'club', 0, 0), 'club')).toBe('draw');
+    expect(resultOutcome(undefined, 'club')).toBeNull();
+    expect(resultOutcome(result('another', 'rival', 2, 0), 'club')).toBeNull();
+  });
+
   it('stably distributes each three-round block across Monday, Friday and Sunday', () => {
     for (const [season, round] of [[1, 1], [2, 9], [3, 14]] as const) {
       const date = fixtureDate(season, round);
