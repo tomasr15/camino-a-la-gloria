@@ -69,7 +69,7 @@ for (const p of profiles.values()) for (const s of p.statistics) {
   if (s.league.id !== LEAGUE || !ids.includes(s.team.id) || !POSITION[s.games.position]) continue;
   const minutes = s.games.minutes ?? 0, per90 = x => minutes ? x * 90 / minutes : 0;
   rows.push({
-    apiId: p.player.id, name: p.player.name, team: s.team.id, clubName: s.team.name, position: POSITION[s.games.position], minutes,
+    apiId: p.player.id, name: p.player.name, team: s.team.id, clubName: s.team.name, crest: s.team.logo, position: POSITION[s.games.position], minutes,
     attackRaw: per90(2 * (s.goals.total ?? 0) + (s.goals.assists ?? 0) + 0.3 * (s.shots.total ?? 0) + 0.5 * (s.passes.key ?? 0)),
     defenseRaw: per90((s.tackles.total ?? 0) + (s.tackles.interceptions ?? 0) + 0.3 * (s.duels.won ?? 0)),
     saveRaw: (s.goals.saves ?? 0) + (s.goals.conceded ?? 0) ? (s.goals.saves ?? 0) / ((s.goals.saves ?? 0) + (s.goals.conceded ?? 0)) : 0,
@@ -102,7 +102,7 @@ const clubs = CLUBS.map(({ apiId, tier, strength }) => {
     return chosen;
   });
   return {
-    id: 'apf-' + apiId, name: mine[0].clubName, tier, strength,
+    id: 'apf-' + apiId, name: mine[0].clubName, crest: mine[0].crest, tier, strength,
     players: players.map(p => ({ id: 'apf-' + apiId + '-' + p.apiId, name: p.name, position: p.position,
       attack: p.attack, defense: p.defense, saves: p.saves, minutes: p.minutes }))
   };

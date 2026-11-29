@@ -10,9 +10,10 @@ import styles from './career-dashboard.module.css';
 import { draftKey, readDraft, saveDraft, validSelection } from '@/lib/lineup-draft';
 import TeamEditor from './team-editor';
 import MatchArena, { type ConfirmedShot } from './match-arena';
+import ClubCrest from './club-crest';
 
 function ClubMark({ club }: { club?: Club }) {
-  return <span className={styles.clubMark} aria-label={`Distintivo de ${club?.name ?? 'club'}`}>{club?.name.split(' ').map(n => n[0]).slice(0, 3).join('') ?? '—'}</span>;
+  return <ClubCrest club={club} className={styles.clubMark} label={`Distintivo de ${club?.name ?? 'club'}`}/>;
 }
 
 export default function CareerDashboard({ careerId, managerName, onSignOut }: { careerId: string; managerName: string; onSignOut: () => Promise<void> }) {

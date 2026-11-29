@@ -54,4 +54,4 @@ Las respuestas se guardan en `.cache/api-football/`, también ignorado; repetir 
 
 - Pendiente revisar las condiciones de uso de API-Football sobre la publicación de nombres en un repositorio público.
 - Las partidas guardadas con `cp2-synthetic-v1` dejan de ser válidas (`UNSUPPORTED_GAME_VERSION`); la migración `20261028000100_dataset_real.sql` solo acepta el dataset real.
-- No se usan escudos ni fotos.
+- Escudos: cada club guarda la URL de su escudo oficial en API-Football (`media.api-sports.io`). Las imágenes se cargan desde el proveedor y no se copian al repositorio; si una no carga, la interfaz muestra las iniciales del club. El proyecto es puramente académico. No se usan fotos de jugadores.
