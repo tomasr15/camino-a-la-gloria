@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28T15:47:27.178Z",
+  "date": "2026-11-29T15:41:08.587Z",
   "environment": "Local Next.js; all Supabase HTTP intercepted; real deterministic game engine; synthetic session; explicit kickoff and match route; no Gemini/live Supabase calls",
   "passed": true,
   "checks": [

@@ -1,17 +1,144 @@
 "use client";
-import type { Club, Formation, Position, Selection, Tactic } from '../../../supabase/functions/_shared/game/model';
+
+import { useId, useState } from 'react';
+import type { Club, Formation, Player, Position, Selection, Tactic } from '../../../supabase/functions/_shared/game/model';
 import { bestLineup } from '../../../supabase/functions/_shared/game/data';
 import { fitFormation, formationCounts, positionLabels, validSelection } from '@/lib/lineup-draft';
-import styles from './career-dashboard.module.css';
+import styles from './team-editor.module.css';
 
-export default function TeamEditor({ club, selection, disabled, persisted, onChange }: { club: Club; selection: Selection; disabled: boolean; persisted: boolean; onChange: (value: Selection) => void }) {
+const positions: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
+const pitchPositions: Position[] = ['FWD', 'MID', 'DEF', 'GK'];
+const shortPosition = { GK: 'ARQ', DEF: 'DEF', MID: 'MED', FWD: 'DEL' };
+const singularPosition = { GK: 'Arquero', DEF: 'Defensor', MID: 'Mediocampista', FWD: 'Delantero' };
+
+function Shirt() {
+  return <svg className={styles.shirt} viewBox="0 0 48 44" fill="currentColor" aria-hidden="true">
+    <path d="m14 3 6 3h8l6-3 12 10-7 10-5-4v23H14V19l-5 4-7-10Z"/>
+    <path d="M20 6c0 5 8 5 8 0" fill="none" stroke="var(--shirt-seam, #d8dca6)" strokeWidth="2"/>
+  </svg>;
+}
+
+function PlayerCard({ player, active, starter, detailsId, onSelect }: {
+  player: Player; active: boolean; starter: boolean; detailsId: string; onSelect: () => void;
+}) {
+  return <button type="button" className={styles.playerCard} aria-pressed={active} aria-controls={detailsId}
+    aria-label={`${player.name}, ${singularPosition[player.position]}, ${starter ? 'titular' : 'suplente'}`}
+    title={player.name} onClick={onSelect} data-player-id={player.id}>
+    <span className={styles.cardFace}><span className={styles.cardPosition}>{shortPosition[player.position]}</span><Shirt/></span>
+    <span className={styles.playerName}>{player.name}</span>
+  </button>;
+}
+
+function PitchLines() {
+  return <svg className={styles.pitchLines} viewBox="0 0 1000 720" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="team-grass" x2="0" y2="1"><stop stopColor="#234029" stopOpacity=".85"/><stop offset="1" stopColor="#233d20" stopOpacity=".98"/></linearGradient>
+      <pattern id="team-stripes" width="1000" height="144" patternUnits="userSpaceOnUse"><rect width="1000" height="72" fill="#c2d6a7" opacity=".045"/></pattern>
+    </defs>
+    <path d="M210 38H790L980 692H20Z" fill="url(#team-grass)" stroke="none"/>
+    <path d="M210 38H790L980 692H20Z" fill="url(#team-stripes)" stroke="none"/>
+    <g stroke="currentColor" strokeWidth="1.8">
+      <path d="M225 52H775L958 676H42Z"/>
+      <path d="M149 312H851"/>
+      <ellipse cx="500" cy="312" rx="109" ry="59"/>
+      <path d="m366 52-22 99h312l-22-99M440 52l-7 38h134l-7-38"/>
+      <path d="m282 676 38-169h360l38 169M403 676l13-67h168l13 67"/>
+      <path d="M437 151q63 49 126 0M422 507q78-70 156 0"/>
+      <path d="M225 52h11q-2 10-14 10M775 52h-11q2 10 14 10M42 676l4-12q17 0 20 12M958 676l-4-12q-17 0-20 12"/>
+    </g>
+    <g fill="currentColor"><circle cx="500" cy="312" r="3"/><circle cx="500" cy="120" r="2"/><circle cx="500" cy="558" r="3"/></g>
+  </svg>;
+}
+
+export default function TeamEditor({ club, selection, disabled, persisted, onChange }: {
+  club: Club; selection: Selection; disabled: boolean; persisted: boolean; onChange: (value: Selection) => void;
+}) {
+  const titleId = useId();
+  const detailsId = useId();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [replacementId, setReplacementId] = useState('');
   const counts = formationCounts(selection.formation);
-  const positions: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
-  return <section className={styles.card}><p className={styles.kicker}>EL PARTIDO EMPIEZA ACÁ</p><h1>Tu once. Tu idea.</h1>
-    <div className={styles.teamControls}><label>Formación<select value={selection.formation} disabled={disabled} onChange={e => onChange(fitFormation(club, selection, e.target.value as Formation))}><option>4-4-2</option><option>4-3-3</option></select></label><label>Táctica<select value={selection.tactic} disabled={disabled} onChange={e => onChange({ ...selection, tactic: e.target.value as Tactic })}><option value="defensive">Defensiva</option><option value="balanced">Equilibrada</option><option value="offensive">Ofensiva</option></select></label><button className="button secondary" disabled={disabled} onClick={() => onChange({ ...selection, lineup: bestLineup(club, selection.formation) })}>Once recomendado</button></div>
-    <p role="status" aria-live="polite">{selection.lineup.length} / 11 titulares · {validSelection(club, selection) ? 'Once válido' : 'Completá los puestos indicados antes de jugar'}</p>
-    <div className={styles.teamLayout}><div className={styles.teamPitch} aria-label={`Once titular en formación ${selection.formation}`}><div className={styles.centerCircle}/>{[...positions].reverse().map(position => <div className={styles.pitchRow} key={position}>{club.players.filter(p => p.position === position && selection.lineup.includes(p.id)).map(player => <span className={styles.pitchPlayer} key={player.id}><span className={styles.shirt}>{position}</span><strong>{player.name}</strong></span>)}</div>)}</div>
-    <div className={styles.squadList}>{positions.map(position => <fieldset key={position} disabled={disabled}><legend>{positionLabels[position]} · {club.players.filter(p => p.position === position && selection.lineup.includes(p.id)).length}/{counts[position]}</legend>{club.players.filter(p => p.position === position).map(player => <label key={player.id} className={styles.playerChoice}><input type="checkbox" checked={selection.lineup.includes(player.id)} onChange={e => onChange({ ...selection, lineup: e.target.checked ? [...selection.lineup, player.id] : selection.lineup.filter(id => id !== player.id) })}/><span><strong>{player.name}</strong><small>ATA {player.attack} · DEF {player.defense} · ARQ {player.saves}</small></span></label>)}</fieldset>)}</div></div>
-    <p className="fine">{disabled ? 'La selección está bloqueada mientras el partido o una acción estén en curso.' : persisted ? 'Borrador guardado en este navegador. Se confirma con el partido al jugar o simular.' : 'Borrador disponible en esta sesión. El navegador no permitió guardarlo localmente.'}</p>
+  const starters = club.players.filter(player => selection.lineup.includes(player.id));
+  const substitutes = club.players.filter(player => !selection.lineup.includes(player.id));
+  const selected = club.players.find(player => player.id === selectedId)
+    ?? starters.find(player => player.position === 'FWD') ?? starters[0] ?? club.players[0];
+  const isStarter = Boolean(selected && selection.lineup.includes(selected.id));
+  const samePosition = selected ? starters.filter(player => player.position === selected.position) : [];
+  const hasVacancy = selected && samePosition.length < counts[selected.position];
+  const replacement = samePosition.find(player => player.id === replacementId) ?? samePosition[0];
+  const extras = positions.flatMap(position => starters.filter(player => player.position === position).slice(counts[position]));
+  const valid = validSelection(club, selection);
+  const rowClass = { FWD: styles.forwards, MID: styles.midfielders, DEF: styles.defenders, GK: styles.goalkeeper };
+
+  function selectPlayer(player: Player) {
+    setSelectedId(player.id);
+    setReplacementId('');
+  }
+
+  function changeStarter() {
+    if (disabled || !selected) return;
+    if (isStarter) {
+      onChange({ ...selection, lineup: selection.lineup.filter(id => id !== selected.id) });
+    } else if (hasVacancy) {
+      onChange({ ...selection, lineup: [...selection.lineup, selected.id] });
+    } else if (replacement) {
+      onChange({ ...selection, lineup: selection.lineup.map(id => id === replacement.id ? selected.id : id) });
+    }
+  }
+
+  return <section className={styles.editor} aria-labelledby={titleId}>
+    <aside className={`${styles.panel} ${styles.controls}`}>
+      <div className={styles.controlsHeading}><p className={styles.eyebrow}>TU ONCE. TU IDEA.</p><h1 id={titleId}>Equipo</h1></div>
+      <label>Formación<select aria-label="Formación" value={selection.formation} disabled={disabled} onChange={event => onChange(fitFormation(club, selection, event.target.value as Formation))}>
+        <option>4-4-2</option><option>4-3-3</option>
+      </select></label>
+      <label>Táctica<select aria-label="Táctica" value={selection.tactic} disabled={disabled} onChange={event => onChange({ ...selection, tactic: event.target.value as Tactic })}>
+        <option value="defensive">Defensiva</option><option value="balanced">Equilibrada</option><option value="offensive">Ofensiva</option>
+      </select></label>
+      <button type="button" className={styles.recommend} disabled={disabled} onClick={() => onChange({ ...selection, lineup: bestLineup(club, selection.formation) })}>Once recomendado</button>
+      <p className={styles.instructions}>Elegí un jugador para ver sus atributos o cambiar tu once titular.</p>
+      <p className={styles.positionLegend}>ARQ · DEF · MED · DEL</p>
+    </aside>
+
+    <div className={styles.pitch} role="group" aria-label={`Once titular en formación ${selection.formation}`}>
+      <PitchLines/>
+      {pitchPositions.map(position => {
+        const players = starters.filter(player => player.position === position);
+        return <div className={`${styles.pitchRow} ${rowClass[position]}`} key={position}>
+          {Array.from({ length: counts[position] }, (_, index) => <div className={styles.slot} key={index}>
+            {players[index] ? <PlayerCard player={players[index]} active={selected?.id === players[index].id} starter detailsId={detailsId} onSelect={() => selectPlayer(players[index])}/>
+              : <span className={styles.emptySlot} aria-label={`Puesto vacante: ${singularPosition[position]}`}><span>{shortPosition[position]}</span><span className={styles.vacancyMark}>+</span><small>Vacante</small></span>}
+          </div>)}
+        </div>;
+      })}
+    </div>
+
+    <aside className={`${styles.panel} ${styles.details}`}>
+      <div className={styles.lineupSummary}>
+        <h2>Tu once</h2>
+        <p className={styles.lineupStatus} role="status" aria-live="polite"><strong>{selection.lineup.length} / 11 titulares</strong><span className={valid ? styles.valid : styles.incomplete}>{valid ? 'Once válido' : 'Completá los puestos indicados antes de jugar'}</span></p>
+        <dl className={styles.positionCounts}>{positions.map(position => <div key={position}><dt>{positionLabels[position]}</dt><dd>{starters.filter(player => player.position === position).length} / {counts[position]}</dd></div>)}</dl>
+        {extras.length > 0 && <div className={styles.extras}><p>Revisá estos titulares que exceden el cupo:</p>{extras.map(player => <button type="button" key={player.id} onClick={() => selectPlayer(player)}>{player.name}</button>)}</div>}
+      </div>
+      {selected && <section className={styles.playerDetails} id={detailsId} aria-label="Detalle del jugador">
+        <div aria-live="polite"><p className={styles.eyebrow}>JUGADOR SELECCIONADO</p><h3>{selected.name}</h3><p className={styles.playerRole}>{singularPosition[selected.position]} · {isStarter ? 'Titular' : 'Suplente'}</p></div>
+        <dl className={styles.attributes}>
+          {([{ key: 'attack', label: 'Ataque' }, { key: 'defense', label: 'Defensa' }, { key: 'saves', label: 'Atajadas' }] as const).map(attribute => <div key={attribute.key}>
+            <dt>{attribute.label}</dt><dd><meter min={0} max={100} value={selected[attribute.key]} aria-label={`${attribute.label} de ${selected.name}`}/><span>{selected[attribute.key]}</span></dd>
+          </div>)}
+        </dl>
+        {!isStarter && !hasVacancy && replacement && <label className={styles.replacement}>Reemplazar a<select aria-label="Reemplazar a" value={replacement.id} disabled={disabled} onChange={event => setReplacementId(event.target.value)}>{samePosition.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>}
+        <button type="button" className={styles.selectionAction} disabled={disabled} onClick={changeStarter}>{isStarter ? 'Quitar del once' : hasVacancy ? 'Agregar al once' : 'Cambiar titular'}</button>
+      </section>}
+    </aside>
+
+    <section className={`${styles.panel} ${styles.bench}`} aria-label="Suplentes">
+      <h2>Suplentes</h2>
+      <div className={styles.benchRail} tabIndex={0} role="group" aria-label="Jugadores suplentes; desplazá para ver el plantel">
+        {substitutes.map(player => <PlayerCard key={player.id} player={player} active={selected?.id === player.id} starter={false} detailsId={detailsId} onSelect={() => selectPlayer(player)}/>)}
+        {substitutes.length === 0 && <p className={styles.benchEmpty}>Todos los jugadores están en el once.</p>}
+      </div>
+    </section>
+    <p className={styles.draftNote}>{disabled ? 'La selección está bloqueada mientras el partido o una acción estén en curso.' : persisted ? 'Borrador guardado en este navegador. Se confirma con el partido al jugar o simular.' : 'Borrador disponible en esta sesión. El navegador no permitió guardarlo localmente.'}</p>
   </section>;
 }

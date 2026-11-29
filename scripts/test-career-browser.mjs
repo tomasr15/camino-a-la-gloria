@@ -75,11 +75,11 @@ try {
   crestMode = 'ok';
 
   await page.getByRole('button', { name: 'Equipo', exact: true }).click();
-  const formation = page.locator('select').nth(0);
+  const formation = page.locator('select[aria-label="Formación"]');
   await formation.selectOption('4-3-3');
-  await page.locator('select').nth(1).selectOption('offensive');
-  const selected = page.locator('input[type=checkbox]:checked').first();
-  await selected.uncheck();
+  await page.locator('select[aria-label="Táctica"]').selectOption('offensive');
+  await page.getByRole('group', { name: /Once titular en formación/ }).locator('[data-player-id]').first().click();
+  await page.getByRole('button', { name: 'Quitar del once', exact: true }).click();
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Jugar partido', exact: false }).isDisabled(), 'Invalid lineup must disable start');
   await page.reload();
@@ -177,7 +177,16 @@ try {
   for (const name of ['Central', 'Equipo', 'Tabla', 'Calendario']) {
     await page.getByRole('button', { name, exact: true }).click();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mobile overflow in ${name}`);
-    if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Tu once. Tu idea.' }).isVisible(), 'Team editor should render on mobile');
+    if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Equipo', exact: true }).isVisible(), 'Team editor should render on mobile');
+    if (name === 'Calendario') {
+      assert(await page.getByRole('region', { name: 'Calendario' }).isVisible(), 'Monthly calendar should render on mobile');
+      assert(await page.locator('td[data-date]').count() === 42, 'Monthly calendar should render 42 day cells');
+      await page.getByRole('button', { name: 'Mes anterior' }).click();
+      await page.getByRole('button', { name: 'Mes siguiente' }).click();
+      await page.getByRole('button', { name: 'Detalle del encuentro' }).click();
+      await page.getByRole('dialog', { name: 'Detalle del encuentro' }).waitFor();
+      await page.getByRole('button', { name: 'Cerrar detalle', exact: true }).click();
+    }
   }
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   await page.screenshot({ path: `${screenshotDir}/career-editor-mobile.png`, fullPage: true });
