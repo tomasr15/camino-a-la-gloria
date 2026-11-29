@@ -46,6 +46,13 @@ await page.route(`${supabaseURL}/**`, async route => {
   }
   return reply(session);
 });
+// Crests are hotlinked from the provider; serve a local PNG so the test never
+// depends on the network, and break them on demand to check the fallback.
+let crestMode = 'ok';
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+await page.route('https://media.api-sports.io/**', route => crestMode === 'ok'
+  ? route.fulfill({ status: 200, headers: { 'content-type': 'image/png' }, body: pixel })
+  : route.fulfill({ status: 404, body: '' }));
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const screenshotDir = 'docs/evidencias'; mkdirSync(screenshotDir, { recursive: true });
 try {
@@ -54,6 +61,18 @@ try {
   await page.getByRole('heading', { name: 'Elegí tu club.' }).waitFor();
   await page.getByRole('button', { name: new RegExp(clubs.find(c => c.tier === 'low').name) }).click();
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
+  const ownClub = clubs.find(c => c.tier === 'low');
+  const ownMark = page.getByLabel('Distintivo de ' + ownClub.name).first();
+  await ownMark.locator('img').waitFor();
+  assert(await ownMark.locator('img').getAttribute('src') === ownClub.crest, 'Own club shows its official crest');
+  assert(await ownMark.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), 'Crest image loads');
+  crestMode = 'broken';
+  await page.reload();
+  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
+  await page.getByLabel('Distintivo de ' + ownClub.name).first().filter({ hasText: /^[A-Z]{2,3}$/ }).waitFor();
+  assert(await page.getByLabel('Distintivo de ' + ownClub.name).first().locator('img').count() === 0, 'Broken crest falls back to initials');
+  crestMode = 'ok';
 
   await page.getByRole('button', { name: 'Equipo', exact: true }).click();
   const formation = page.locator('select[aria-label="Formación"]');

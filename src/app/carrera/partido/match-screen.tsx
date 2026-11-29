@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import MatchArena, { type ConfirmedShot } from '../match-arena';
 import MatchNarrative from '../match-narrative';
+import ClubCrest from '../club-crest';
 import styles from './match-screen.module.css';
 
 type Event = NonNullable<NonNullable<GameSnapshot['game']>['match']>['events'][number];
@@ -144,9 +145,6 @@ export default function MatchScreen() {
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
 
-  function crest(name: string | undefined) {
-    return <span className={styles.crest} aria-hidden="true">{name?.split(' ').map(part => part[0]).slice(0, 3).join('') ?? '—'}</span>;
-  }
   function teamStats(teamId: string | undefined, teamName: string | undefined) {
     const teamEvents = events.filter(event => event.clubId === teamId);
     const shots = teamEvents.length + (pendingEvent?.clubId === teamId ? 1 : 0);
@@ -181,9 +179,9 @@ export default function MatchScreen() {
   return <main className={styles.screen}>
     <header className={styles.scoreboard}>
       <p className={`${styles.kicker} ${styles.competition}`}>LIGA DE CARRERA · JORNADA {match.round}</p>
-      <div className={styles.team}>{crest(home?.name)}<strong>{home?.name ?? 'Local'}</strong></div>
+      <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>
       <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : `${minute}′ · ${pendingEvent ? 'Simulación pausada' : 'Encuentro en curso'}`}</span></div>
-      <div className={`${styles.team} ${styles.away}`}>{crest(away?.name)}<strong>{away?.name ?? 'Visitante'}</strong></div>
+      <div className={`${styles.team} ${styles.away}`}><ClubCrest club={away} className={styles.crest}/><strong>{away?.name ?? 'Visitante'}</strong></div>
     </header>
     <div className={styles.matchBody}>
       {teamStats(match.home, home?.name)}

@@ -6,7 +6,7 @@ export type Tactic = "defensive" | "balanced" | "offensive";
 export type Direction = "left" | "center" | "right";
 export type Tier = "low" | "medium" | "high";
 export interface Player { id: string; name: string; position: Position; attack: number; defense: number; saves: number }
-export interface Club { id: string; name: string; tier: Tier; players: Player[]; reference: number; target: number }
+export interface Club { id: string; name: string; crest?: string; tier: Tier; players: Player[]; reference: number; target: number }
 export interface Selection { formation: Formation; tactic: Tactic; lineup: string[] }
 export interface Fixture { id: string; round: number; home: string; away: string }
 export interface Shot {

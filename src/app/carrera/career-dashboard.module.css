@@ -112,3 +112,5 @@
   padding: 24px;
 }
 .loadingScreen > div { color: var(--ink); }
+/* Official crest: no shield shape or fill, the image keeps its own outline. */
+.clubMark[data-crest]{background:none;clip-path:none}.clubMark img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0006)}

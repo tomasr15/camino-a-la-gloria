@@ -27,6 +27,9 @@ describe("dataset and calendar", () => {
       }
     }
   });
+  it("gives every club its official crest from the provider", () => {
+    for (const c of clubs) expect(c.crest).toBe("https://media.api-sports.io/football/teams/" + c.id.replace("apf-", "") + ".png");
+  });
   it("builds 14 rounds, 56 unique fixtures and each ordered pairing once", () => {
     for (let i=0;i<20;i++) {
       const fixtures = schedule("seed"+i, 1);
