@@ -24,16 +24,15 @@
 .outside .matchButton{opacity:.5}
 .selectedDay{border-color:#d3ef6a9c;background:#d3ef6a0b}
 .selectedDay .dayNumber{color:var(--lime);font-weight:800}
-.matchButton{position:absolute;inset:22px 4px 3px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
-.matchButton:hover .opponentName,.matchButton[aria-pressed='true'] .opponentName{color:var(--lime)}
-.matchMeta{position:absolute;top:-17px;right:0;color:var(--lime);font-size:9px;font-weight:700;white-space:nowrap}
+.matchButton{position:absolute;inset:20px 4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:center;cursor:pointer}
+.matchButton:hover .cellCrest{filter:brightness(1.15)}
+.matchMeta{position:absolute;top:-15px;right:0;color:var(--lime);font-size:9px;font-weight:700;white-space:nowrap}
 .matchMeta>span{color:var(--muted);font-weight:400}
 .played .matchMeta{color:#c4cfb6}
-.opponent{display:flex;align-items:center;gap:5px;min-width:0}
-.cellCrest{display:inline-grid;place-items:center;flex:0 0 19px;width:19px;height:21px;padding:0;background:transparent;color:var(--lime);font-size:8px;font-weight:800}
+.opponent{display:flex;align-items:center;justify-content:center;flex:0 1 50px;width:50px;max-width:100%;max-height:50px;min-height:0;min-width:0}
+.cellCrest{display:inline-grid;place-items:center;flex:0 1 50px;width:50px;height:50px;max-width:100%;max-height:100%;padding:0;background:transparent;color:var(--lime);font-size:14px;font-weight:800}
 .cellCrest img{width:100%;height:100%;object-fit:contain}
-.opponentName{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
-.cellScore{display:block;color:var(--muted);font-size:9px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cellScore{display:block;flex-shrink:0;color:var(--ink);font-size:11px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .played .cellScore{color:var(--ink);font-size:11px;font-weight:700}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;flex-shrink:0;margin:8px 3px 0;color:var(--muted);font-size:9px;line-height:1.4}
 .legend>span{display:inline-flex;align-items:center;gap:5px}
@@ -71,7 +70,6 @@
  .details{padding:16px 12px}
  .monthNavigation{gap:8px}.monthNavigation h2{font-size:19px}
  .returnButton{font-size:9px}
- .opponentName{font-size:9px}
  .scoreboard{gap:6px}.result{font-size:17px}
  .details h2{font-size:18px}
 }
@@ -91,8 +89,7 @@
  .matchMeta{top:-14px;right:0;font-size:0}
  .matchMeta>span{font-size:8px}
  .opponent{justify-content:center}
- .opponentName{display:none}
- .cellCrest{width:16px;height:18px;flex-basis:16px;font-size:7px}
+ .cellCrest{font-size:9px}
  .cellScore{font-size:8px;text-align:center}
  .played .cellScore{font-size:10px}
  .legend{gap:5px 10px;margin:6px 3px 0;font-size:8px}

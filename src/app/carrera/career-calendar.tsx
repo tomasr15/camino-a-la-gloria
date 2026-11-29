@@ -110,13 +110,12 @@ export default function CareerCalendar({ game, clubs }: { game: NonNullable<Game
                 const opponent = home ? fixture.away : fixture.home;
                 const ownGoals = home ? fixture.result?.homeGoals : fixture.result?.awayGoals;
                 const rivalGoals = home ? fixture.result?.awayGoals : fixture.result?.homeGoals;
-                const score = fixture.result ? `${ownGoals} – ${rivalGoals}` : 'Por jugar';
                 return <button type="button" key={fixture.id} className={`${styles.matchButton} ${fixture.result ? styles.played : ''}`}
                   aria-label={`Ver encuentro: ${name(fixture.home)} contra ${name(fixture.away)}, jornada ${fixture.round}${fixture.result ? `, resultado final ${fixture.result.homeGoals} a ${fixture.result.awayGoals}` : ', por jugar'}`}
                   aria-controls={detailsId} aria-pressed={selectedFixtureId === fixture.id} onClick={() => selectFixture(fixture)}>
                   <span className={styles.matchMeta}>J{fixture.round} <span>· {home ? 'L' : 'V'}</span></span>
-                  <span className={styles.opponent}><ClubCrest club={club(opponent)} className={styles.cellCrest}/><span className={styles.opponentName}>{name(opponent)}</span></span>
-                  <span className={styles.cellScore} title="Los goles de tu equipo van primero">{score}</span>
+                  <span className={styles.opponent}><ClubCrest club={club(opponent)} className={styles.cellCrest}/></span>
+                  {fixture.result && <span className={styles.cellScore} title="Los goles de tu equipo van primero">{ownGoals} – {rivalGoals}</span>}
                 </button>;
               })}
             </td>)}
