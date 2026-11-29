@@ -1,0 +1,108 @@
+.calendar{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;height:100%}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:16px;flex:1;min-height:0;height:100%}
+.monthPanel,.details{min-width:0;min-height:0;background:linear-gradient(120deg,#18261ef2,#101b15f2);border:1px solid #65755b66;border-radius:8px}
+.monthPanel{display:flex;flex-direction:column;padding:12px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;min-height:34px;margin-bottom:8px}
+.monthNavigation{display:flex;align-items:center;gap:12px;min-width:0}
+.monthNavigation h2{margin:0;min-width:0;font-size:22px;line-height:1.2;letter-spacing:-.6px;white-space:nowrap}
+.monthNavigation button{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;padding:0 0 3px;background:#23352a;border:1px solid #71826360;border-radius:5px;color:var(--ink);font-size:26px;cursor:pointer}
+.returnButton{flex-shrink:0;min-height:30px;padding:5px;border:0;background:transparent;color:var(--lime);font-size:10px;font-weight:700;cursor:pointer}
+.returnButton span{margin-left:5px}
+.calendar button:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+.monthNavigation button:hover,.returnButton:hover{background:#d3ef6a12}
+.monthGrid{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;border-spacing:0}
+.monthGrid thead{display:block;flex-shrink:0;margin-bottom:4px}
+.monthGrid tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-height:0}
+.monthGrid th{padding:0;min-width:0;height:18px;color:var(--muted);font-size:10px;font-weight:400;text-align:center}
+.monthGrid abbr{text-decoration:none}
+.monthGrid tbody{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));gap:3px;flex:1;min-height:0}
+.day{display:block;position:relative;min-width:0;min-height:0;padding:0;border:1px solid #7182632b;border-radius:4px;background:#20332860}
+.dayNumber{position:absolute;left:4px;top:2px;display:grid;place-items:center;width:20px;height:18px;padding:0;border:0;border-radius:3px;background:transparent;color:var(--ink);font-size:11px;font-variant-numeric:tabular-nums;cursor:pointer;z-index:1}
+.dayNumber:hover{color:var(--lime)}
+.outside{background:#11201960;border-color:#71826315}
+.outside .dayNumber{color:#aeb8a96b}
+.outside .matchButton{opacity:.5}
+.selectedDay{border-color:#d3ef6a9c;background:#d3ef6a0b}
+.selectedDay .dayNumber{color:var(--lime);font-weight:800}
+.matchButton{position:absolute;inset:22px 4px 3px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.matchButton:hover .opponentName,.matchButton[aria-pressed='true'] .opponentName{color:var(--lime)}
+.matchMeta{position:absolute;top:-17px;right:0;color:var(--lime);font-size:9px;font-weight:700;white-space:nowrap}
+.matchMeta>span{color:var(--muted);font-weight:400}
+.played .matchMeta{color:#c4cfb6}
+.opponent{display:flex;align-items:center;gap:5px;min-width:0}
+.cellCrest{display:inline-grid;place-items:center;flex:0 0 19px;width:19px;height:21px;padding:0;background:transparent;color:var(--lime);font-size:8px;font-weight:800}
+.cellCrest img{width:100%;height:100%;object-fit:contain}
+.opponentName{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.cellScore{display:block;color:var(--muted);font-size:9px;line-height:1.1;font-variant-numeric:tabular-nums}
+.played .cellScore{color:var(--ink);font-size:11px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;flex-shrink:0;margin:8px 3px 0;color:var(--muted);font-size:9px;line-height:1.4}
+.legend>span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:5px;height:5px;border-radius:50%}
+.pendingDot{background:var(--lime)}
+.playedDot{background:#9bad96}
+.details{position:relative;padding:20px 16px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#84936a #132018}
+.details:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.details h2{margin:0 0 10px;font-size:20px;line-height:1.15;letter-spacing:-.5px}
+.selectedDate{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.selectedDate::first-letter{text-transform:uppercase}
+.status{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 7px;border:1px solid #d3ef6a45;border-radius:4px;color:var(--lime);background:#d3ef6a0b;font-size:10px}
+.status::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor}
+.finished{color:#c2cfb5;border-color:#9bad9655;background:#9bad960b}
+.scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:8px;margin:20px 0}
+.contender{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;text-align:center}
+.homeAway{color:var(--muted);font-size:8px;letter-spacing:.6px}
+.detailCrest{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;height:44px;padding:0;background:transparent;color:var(--lime);font-size:14px;font-weight:800}
+.detailCrest img{width:100%;height:100%;object-fit:contain}
+.contender h3{margin:0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.result{align-self:start;padding-top:32px;white-space:nowrap;font-size:19px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.matchFacts{display:grid;gap:10px;margin:0;padding-top:16px;border-top:1px solid #71826345}
+.matchFacts>div{display:flex;justify-content:space-between;gap:10px;font-size:11px;line-height:1.4}
+.matchFacts dt{color:var(--muted)}
+.matchFacts dd{margin:0;text-align:right}
+.detailHint{padding-top:12px;margin:16px 0 0;border-top:1px solid #71826345;font-size:10px;color:var(--muted);line-height:1.6}
+.emptyDay{padding:28px 0 8px}
+.emptyDay>span{display:block;color:#c6d68e66;font-size:28px}
+.emptyDay h3{font-size:17px;margin:12px 0 8px}
+.emptyDay p{color:var(--muted);font-size:12px;line-height:1.7;margin:0}
+.detailToggle,.backdrop,.detailsClose{display:none}
+@media(max-width:1050px){
+ .layout{grid-template-columns:minmax(0,1fr) 230px;gap:12px}
+ .monthPanel{padding:10px}
+ .details{padding:16px 12px}
+ .monthNavigation{gap:8px}.monthNavigation h2{font-size:19px}
+ .returnButton{font-size:9px}
+ .opponentName{font-size:9px}
+ .scoreboard{gap:6px}.result{font-size:17px}
+ .details h2{font-size:18px}
+}
+@media(max-width:650px){
+ .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}
+ .monthPanel{padding:8px 5px}
+ .toolbar{gap:6px;margin-bottom:6px}
+ .monthNavigation{flex:1;justify-content:space-between;gap:6px}
+ .monthNavigation button{width:28px;height:30px;font-size:24px}
+ .monthNavigation h2{font-size:clamp(14px,4.2vw,18px);letter-spacing:-.4px}
+ .returnButton{width:26px;min-height:30px;font-size:0;padding:0}
+ .returnButton span{font-size:16px;margin:0}
+ .monthGrid th{font-size:9px;height:16px}
+ .monthGrid tr,.monthGrid tbody{gap:2px}
+ .dayNumber{left:2px;top:1px;width:17px;height:16px;font-size:10px}
+ .matchButton{inset:18px 2px 2px;align-items:center;gap:2px}
+ .matchMeta{top:-14px;right:0;font-size:0}
+ .matchMeta>span{font-size:8px}
+ .opponent{justify-content:center}
+ .opponentName{display:none}
+ .cellCrest{width:16px;height:18px;flex-basis:16px;font-size:7px}
+ .cellScore{font-size:8px;text-align:center}
+ .played .cellScore{font-size:10px}
+ .legend{gap:5px 10px;margin:6px 3px 0;font-size:8px}
+ .detailToggle{display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:6px 12px;background:#17271df2;color:var(--lime);border:1px solid #65755b66;border-radius:5px;font-size:11px;cursor:pointer}
+ .details{display:none}
+ .details[data-open='true']{display:block;position:fixed;z-index:31;left:12px;right:12px;bottom:12px;max-height:calc(100dvh - 24px);padding:22px 18px;box-shadow:0 16px 60px #0009}
+ .details h2{font-size:20px;padding-right:26px}
+ .backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:30;padding:0;border:0;background:#0009;cursor:pointer}
+ .detailsClose{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:30px;height:30px;border:1px solid #71826360;border-radius:4px;background:#23352a;color:var(--ink);font-size:22px;cursor:pointer}
+}
+@media(prefers-reduced-motion:no-preference){
+ .dayNumber,.monthNavigation button{transition:background .15s,border-color .15s}
+}

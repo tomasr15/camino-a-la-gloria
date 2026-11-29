@@ -1,5 +1,15 @@
 # Menú Carrera · implementación local
 
+## Calendario mensual · 29/11/2026
+
+La pestaña Calendario usa una grilla mensual de lunes a domingo y seis semanas constantes, con navegación al mes anterior/siguiente. Arranca en el mes del próximo encuentro de la temporada; al terminar, muestra el del último partido. «Ver próximo partido» o «Ver último partido» recupera ese mes después de navegar. Al elegir un día vacío, se indica que no hay encuentro. No muestra título/subtítulo interno ni el aviso de progreso guardado; preserva la cabecera y navbar del modo Carrera y los mensajes de error.
+
+El motor conserva su fixture por jornadas, sin fechas reales. Tomás eligió mantener fechas ficticias de la carrera y después pidió repartirlas entre lunes, viernes y domingo en lugar de usar siempre sábados. `src/lib/career-calendar.ts` usa 2026 para la temporada 1 y años sucesivos para las siguientes; cada ronda ocupa una semana desde el primer lunes de enero. Cada bloque de tres jornadas usa los tres días en un orden barajado de forma estable según temporada y bloque; así un mes no queda accidentalmente concentrado en una sola columna. La fecha resultante se asocia con la celda ISO correspondiente, sin posiciones manuales ni alteración por el estado del encuentro. La proyección usa UTC y no depende del reloj, la recarga o localStorage. No cambia el fixture ni la persistencia del motor. Central utiliza la misma temporada y jornada para mostrar fechas idénticas.
+
+Cada día con partido ofrece un botón con jornada, localía y escudo/nombre del rival. El clic sobre el encuentro, su escudo o su nombre actualiza el panel de detalle con los dos clubes, fecha, jornada, localía y estado. Los resultados se toman exclusivamente de `game.results`, asociando identificador, jornada y clubes; un 0–0 también cuenta como finalizado. La grilla muestra primero los goles del usuario y el panel respeta el orden local/visitante. No se inventan horarios, resultados o estadísticas de encuentros históricos.
+
+La interfaz reutiliza `ClubCrest` y la estética del dashboard, con fondo de estadio y acentos lima. Grilla y panel lateral usan el alto disponible del viewport, con filas flexibles. Los eventos no tienen placa, marco o fondo cuadrado adicional alrededor del escudo. En móvil se conservan las siete columnas y el detalle se abre como panel superpuesto con cierre, Escape y foco de teclado contenido; no agrega una segunda sección larga debajo. En ventanas de hasta 650 px de alto —o teléfonos angostos de hasta 760 px—, un desplazamiento corto del contenedor encaja el calendario mediante scroll snap. El nombre completo del encuentro permanece disponible en el botón y en la ficha. La cabecera y navbar conservan sus reglas compartidas con Central.
+
 Fecha: 29/10/2026. Issue #9. Rama `design/issue-9-demo`.
 
 El menú real de `/carrera` carga `game` después de recuperar o crear la carrera autenticada. El componente aislado `career-dashboard.tsx` y su CSS Module sustituyen la tarjeta de carrera; registro, portada y estado conservan sus diseños. La maqueta HTML anterior permanece como referencia histórica y no representa esta implementación.

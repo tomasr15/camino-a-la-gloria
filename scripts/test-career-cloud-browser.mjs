@@ -50,7 +50,8 @@ try {
   await check('team, standings and calendar render', async () => {
     for (const name of ['Equipo', 'Tabla', 'Calendario']) {
       await page.getByRole('button', { name, exact: true }).click();
-      await page.getByRole('heading', { name: name === 'Equipo' ? 'Equipo' : name === 'Tabla' ? 'La clasificación.' : 'El camino de la temporada.' }).waitFor();
+      if (name === 'Calendario') await page.getByRole('region', { name: 'Calendario' }).waitFor();
+      else await page.getByRole('heading', { name: name === 'Equipo' ? 'Equipo' : 'La clasificación.' }).waitFor();
     }
   });
   await page.reload();
@@ -62,6 +63,13 @@ try {
     for (const name of ['Central', 'Equipo', 'Tabla', 'Calendario']) {
       await page.getByRole('button', { name, exact: true }).click();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} has horizontal overflow`);
+      if (name === 'Calendario') {
+        await page.getByRole('region', { name: 'Calendario' }).waitFor();
+        assert.equal(await page.locator('td[data-date]').count(), 42);
+        await page.getByRole('button', { name: 'Detalle del encuentro' }).click();
+        await page.getByRole('dialog', { name: 'Detalle del encuentro' }).waitFor();
+        await page.getByRole('button', { name: 'Cerrar detalle', exact: true }).click();
+      }
     }
   });
   assert.deepEqual(report.pageErrors, []);

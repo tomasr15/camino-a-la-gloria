@@ -178,6 +178,15 @@ try {
     await page.getByRole('button', { name, exact: true }).click();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mobile overflow in ${name}`);
     if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Equipo', exact: true }).isVisible(), 'Team editor should render on mobile');
+    if (name === 'Calendario') {
+      assert(await page.getByRole('region', { name: 'Calendario' }).isVisible(), 'Monthly calendar should render on mobile');
+      assert(await page.locator('td[data-date]').count() === 42, 'Monthly calendar should render 42 day cells');
+      await page.getByRole('button', { name: 'Mes anterior' }).click();
+      await page.getByRole('button', { name: 'Mes siguiente' }).click();
+      await page.getByRole('button', { name: 'Detalle del encuentro' }).click();
+      await page.getByRole('dialog', { name: 'Detalle del encuentro' }).waitFor();
+      await page.getByRole('button', { name: 'Cerrar detalle', exact: true }).click();
+    }
   }
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   await page.screenshot({ path: `${screenshotDir}/career-editor-mobile.png`, fullPage: true });
