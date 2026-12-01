@@ -39,10 +39,10 @@ export function strength(club: Club, selection: Selection, confidence = 0): { at
 // from season statistics, listed from low to high tier.
 export const dataset = rawDataset as {
   code: string; isSynthetic: boolean;
-  clubs: Array<{ id: string; name: string; tier: Club["tier"]; strength: number; players: Player[] }>;
+  clubs: Array<{ id: string; name: string; crest?: string; tier: Club["tier"]; strength: number; players: Player[] }>;
 };
-export const clubs: Club[] = dataset.clubs.map(({ id, name, tier, strength: target, players }) => {
-  const club: Club = { id, name, tier, reference: 0, target: tier === "low" ? 6 : tier === "medium" ? 4 : 2,
+export const clubs: Club[] = dataset.clubs.map(({ id, name, crest, tier, strength: target, players }) => {
+  const club: Club = { id, name, crest, tier, reference: 0, target: tier === "low" ? 6 : tier === "medium" ? 4 : 2,
     players: players.map(({ id, name, position, attack, defense, saves }) => ({ id, name, position, attack, defense, saves })) };
   // Normalize team reference, not individual attributes: the derived ratings
   // keep each club's internal order and the tier sets its playing strength.
