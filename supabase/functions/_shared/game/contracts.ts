@@ -15,6 +15,10 @@ function integer(value: unknown, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max) throw new GameError("INVALID_INPUT", 400);
   return value;
 }
+function score(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) throw new GameError("INVALID_INPUT", 400);
+  return value;
+}
 export function parseCommand(input: unknown): Command {
   const c = object(input);
   if (c.type === "initialize") {
@@ -29,6 +33,24 @@ export function parseCommand(input: unknown): Command {
     exactKeys(c, ["type", "season", "round", "eventId", "direction", "precision"]);
     if (!["left", "center", "right"].includes(String(c.direction)) || typeof c.precision !== "number" || !Number.isFinite(c.precision) || c.precision < 0 || c.precision > 100) throw new GameError("INVALID_INPUT", 400);
     return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
+  }
+  if (c.type === "defend") {
+    exactKeys(c, ["type", "season", "round", "eventId", "direction", "precision"]);
+    if (!["left", "center", "right"].includes(String(c.direction)) || typeof c.precision !== "number" || !Number.isFinite(c.precision) || c.precision < 0 || c.precision > 100) throw new GameError("INVALID_INPUT", 400);
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
+  }
+  if (c.type === "decide") {
+    exactKeys(c, ["type", "season", "round", "eventId", "quality"]);
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), quality: score(c.quality) };
+  }
+  if (c.type === "train") {
+    exactKeys(c, ["type", "season", "round", "playerId", "scores"]);
+    if (!Array.isArray(c.scores) || c.scores.length !== 5) throw new GameError("INVALID_INPUT", 400);
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), playerId: text(c.playerId), scores: c.scores.map(score) };
+  }
+  if (c.type === "prepare") {
+    exactKeys(c, ["type", "season", "round", "activity", "quality"]);
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), activity: text(c.activity, 40), quality: score(c.quality) };
   }
   if (c.type === "auto") {
     exactKeys(c, ["type", "season", "round"]); return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14) };

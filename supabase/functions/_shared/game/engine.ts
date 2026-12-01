@@ -1,9 +1,10 @@
 import { DATASET_CODE, ENGINE_VERSION, GameError, clamp } from "./model.ts";
-import type { Command, GameState, Match, Result, Shot } from "./model.ts";
+import type { Command, Direction, GameState, Match, Result, Shot } from "./model.ts";
 import { clubs, cpuSelection, dataset, getClub, lineupPlayers } from "./data.ts";
 import { confidence, offers, reputationDelta, schedule, seasonBonus, table } from "./competition.ts";
 import { random } from "./random.ts";
-import { resolve, resolveAutomatically, simulateMatch } from "./simulation.ts";
+import { decide, defend, resolve, resolveAutomatically, simulateMatch } from "./simulation.ts";
+import { MAX_BONUS, PREP_GAMES, TRAINED_PER_ROUND, isClassic, managerStats, qualityBonus, trainingOutcome } from "./minigames.ts";
 
 function assertSupportedVersion(state: GameState): void {
   if (state.engineVersion !== ENGINE_VERSION || state.datasetCode !== DATASET_CODE) throw new GameError("UNSUPPORTED_GAME_VERSION");
@@ -37,6 +38,14 @@ function finishRound(state: GameState): void {
     state.offers = offers(state.clubId, state.reputation, standings, state.seed, state.season);
   }
 }
+function currentTraining(state: GameState): Record<string, "fit" | "normal" | "injured"> {
+  const t = state.training;
+  return t && t.season === state.season && t.round === state.round ? t.players : {};
+}
+function currentPreparation(state: GameState) {
+  const p = state.preparation;
+  return p && p.season === state.season && p.round === state.round ? p : null;
+}
 export function transition(previous: GameState, command: Exclude<Command, { type: "initialize" }>): GameState {
   assertSupportedVersion(previous);
   if (command.season !== previous.season) throw new GameError("STALE_SEASON");
@@ -47,18 +56,43 @@ export function transition(previous: GameState, command: Exclude<Command, { type
     state.history.push({ season: state.season, clubId: state.clubId, reputation: state.reputation, results: state.results, table: table(state.results, state.seed, state.season) });
     state.clubId = command.offerClubId ?? state.clubId;
     state.season++; state.round = 1; state.results = []; state.offers = []; state.pending = null; state.lastMatch = null; state.phase = "ready";
+    delete state.training; delete state.preparation;
     return state;
   }
   if (command.round !== state.round) throw new GameError("STALE_ROUND");
+  if (command.type === "train") {
+    if (state.phase !== "ready") throw new GameError("ROUND_NOT_READY");
+    const player = getClub(state.clubId).players.find(p => p.id === command.playerId);
+    if (!player) throw new GameError("UNKNOWN_PLAYER", 400);
+    if (command.scores.length !== 5 || command.scores.some(s => !Number.isFinite(s) || s < 0 || s > 100)) throw new GameError("INVALID_TRAINING", 400);
+    const current = currentTraining(state);
+    if (current[player.id]) throw new GameError("ALREADY_TRAINED");
+    if (Object.keys(current).length >= TRAINED_PER_ROUND) throw new GameError("TRAINING_LIMIT");
+    state.training = { season: state.season, round: state.round, players: { ...current, [player.id]: trainingOutcome(command.scores) } };
+    return state;
+  }
+  if (command.type === "prepare") {
+    if (state.phase !== "ready") throw new GameError("ROUND_NOT_READY");
+    if (!(PREP_GAMES as readonly string[]).includes(command.activity)) throw new GameError("UNKNOWN_ACTIVITY", 400);
+    if (!Number.isFinite(command.quality) || command.quality < 0 || command.quality > 100) throw new GameError("INVALID_QUALITY", 400);
+    if (currentPreparation(state)) throw new GameError("ALREADY_PREPARED");
+    state.preparation = { season: state.season, round: state.round, activity: command.activity, quality: command.quality };
+    return state;
+  }
   if (command.type === "start") {
     if (state.phase !== "ready") throw new GameError("ROUND_NOT_READY");
     const user = getClub(state.clubId);
     lineupPlayers(user, command.formation, command.lineup);
+    const training = currentTraining(state);
+    if (command.lineup.some(id => training[id] === "injured")) throw new GameError("PLAYER_INJURED", 400);
+    const fit = Object.keys(training).filter(id => training[id] === "fit");
+    const prep = currentPreparation(state);
     state.pending = schedule(state.seed, state.season).filter(f => f.round === state.round).map(f => {
       const home = getClub(f.home), away = getClub(f.away);
       const homeSelection = home.id === state.clubId ? { formation: command.formation, tactic: command.tactic, lineup: command.lineup } : cpuSelection(home, away, random(state.seed + ":" + f.id + ":home-selection"));
       const awaySelection = away.id === state.clubId ? { formation: command.formation, tactic: command.tactic, lineup: command.lineup } : cpuSelection(away, home, random(state.seed + ":" + f.id + ":away-selection"));
-      return simulateMatch(f, home, away, homeSelection, awaySelection, confidence(home.id, state.results), confidence(away.id, state.results), state.seed, state.clubId);
+      return simulateMatch(f, home, away, homeSelection, awaySelection, confidence(home.id, state.results), confidence(away.id, state.results), state.seed, state.clubId,
+        { fit, bonus: prep ? qualityBonus(prep.quality, 0.04) : 0, classic: isClassic(home.name, away.name) });
     });
     state.phase = "playing";
   } else {
@@ -68,12 +102,34 @@ export function transition(previous: GameState, command: Exclude<Command, { type
     } else {
       const shot = nextShot(state);
       if (!shot || command.eventId !== shot.id) throw new GameError("STALE_EVENT");
-      if (!["left", "center", "right"].includes(command.direction) || !Number.isFinite(command.precision) || command.precision < 0 || command.precision > 100) throw new GameError("INVALID_SHOT", 400);
-      resolve(shot, command.direction, command.precision);
+      const kind = shot.kind ?? "attack";
+      const match = state.pending!.find(m => m.shots.includes(shot))!;
+      if (command.type === "decide") {
+        if (kind !== "dt") throw new GameError("WRONG_EVENT_KIND");
+        if (!Number.isFinite(command.quality) || command.quality < 0 || command.quality > 100) throw new GameError("INVALID_QUALITY", 400);
+        decide(shot, command.quality);
+        match.bonus = clamp((match.bonus ?? 0) + qualityBonus(command.quality, 0.06), -MAX_BONUS, MAX_BONUS);
+      } else {
+        if (kind !== (command.type === "shoot" ? "attack" : "defense")) throw new GameError("WRONG_EVENT_KIND");
+        if (!["left", "center", "right"].includes(command.direction) || !Number.isFinite(command.precision) || command.precision < 0 || command.precision > 100) throw new GameError("INVALID_SHOT", 400);
+        if (command.type === "shoot") resolve(shot, command.direction, command.precision, match.bonus ?? 0, true);
+        else defend(shot, command.direction, command.precision, match.bonus ?? 0);
+      }
     }
   }
   finishRound(state);
   return state;
+}
+/**
+ * Lectura de la jugada rival: dice la verdad con más frecuencia cuanto mejor es el arquero
+ * propio (shot.saves). Es determinista por ocasión, así que recargar no cambia la pista.
+ */
+function defenseHint(shot: Shot): Direction {
+  const draw = random(shot.id + ":hint");
+  const honest = draw() < clamp(0.55 + (shot.saves - 30) / 65 * 0.35, 0.55, 0.9);
+  if (honest) return shot.automaticDirection;
+  const others = (["left", "center", "right"] as Direction[]).filter(d => d !== shot.automaticDirection);
+  return others[Math.floor(draw() * 2)];
 }
 function projectMatch(match: Match, visible: Shot[], pendingShot?: Shot) {
   return {
@@ -81,8 +137,9 @@ function projectMatch(match: Match, visible: Shot[], pendingShot?: Shot) {
     homeSelection: match.homeSelection, awaySelection: match.awaySelection,
     homeGoals: visible.filter(s => s.clubId === match.home && s.goal).length,
     awayGoals: visible.filter(s => s.clubId === match.away && s.goal).length,
-    events: visible.map(s => ({ id: s.id, minute: s.minute, clubId: s.clubId, playerId: s.playerId, goal: s.goal })),
-    pendingEvent: pendingShot ? { id: pendingShot.id, minute: pendingShot.minute, clubId: pendingShot.clubId, playerId: pendingShot.playerId } : null
+    events: visible.map(s => ({ id: s.id, minute: s.minute, clubId: s.clubId, playerId: s.playerId, goal: s.goal, kind: s.kind ?? (s.controlled ? "attack" as const : null) })),
+    pendingEvent: pendingShot ? { id: pendingShot.id, minute: pendingShot.minute, clubId: pendingShot.clubId, playerId: pendingShot.playerId, kind: pendingShot.kind ?? "attack" as const, minigame: pendingShot.minigame ?? null, hint: pendingShot.kind === "defense" ? defenseHint(pendingShot) : null } : null,
+    bonus: Math.round((match.bonus ?? 0) * 1000) / 1000
   };
 }
 // Explicit public projection: never return root seed, keeper decision, future
@@ -101,6 +158,9 @@ export function publicView(state: GameState) {
     calendar: schedule(state.seed, state.season), results: state.results, table: standings,
     tieBreakOrder: table([], state.seed, state.season).map(r => r.clubId),
     offers: state.offers, history: state.history,
+    manager: managerStats(state.reputation),
+    training: state.phase === "ready" ? currentTraining(state) : {},
+    preparation: state.phase === "ready" ? currentPreparation(state) : null,
     match: match ? projectMatch(match, visible, pendingShot) : null,
     // Finished user match, fully resolved, so every shot is visible.
     lastMatch: last ? projectMatch(last, last.shots) : null
