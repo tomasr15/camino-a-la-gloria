@@ -56,3 +56,4 @@ jobs:
           node --input-type=module -e 'for(let i=0;i<60;i++){try{const r=await fetch("http://localhost:3100/carrera");if(r.ok)process.exit(0);}catch{}await new Promise(r=>setTimeout(r,1000));}process.exit(1);'
       - run: npm run test:career-browser
       - run: npm run test:career-resilience
+      - run: npm run test:career-minigames

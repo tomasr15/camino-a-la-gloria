@@ -258,3 +258,10 @@
 }
 /* Official crest: no shield shape or fill, the image keeps its own outline. */
 .crest[data-crest]{background:none;clip-path:none}.crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0006)}
+/* Reloj del partido: progreso de los 90 minutos debajo del marcador. */
+.score .clockBar{display:block;height:3px;width:100%;max-width:170px;margin:8px auto 0;padding:0;background:#ffffff1f;border-radius:2px;overflow:hidden}
+.clockBar i{display:block;height:100%;background:var(--lime);transition:width .1s linear}
+
+/* Minijuego en curso: ocupa todo el recuadro de la cronología y el recuadro crece si el juego lo necesita. */
+.centerColumn > .timeline.timelinePlaying { height: auto; min-height: max(320px, 55.5dvh); }
+.timeline > .flowPanel { flex: 1 1 auto; min-width: 0; margin: 0; padding: 12px; display: flex; flex-direction: column; overflow-x: clip; border-radius: inherit; }

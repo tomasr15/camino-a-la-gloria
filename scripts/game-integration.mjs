@@ -71,9 +71,10 @@ for (let round = 2; round <= 14; round++) {
     current = next.body;
   }
   if (current.game.match?.pendingEvent) {
-    const eventId = current.game.match.pendingEvent.id;
-    const shot = await call('game', a.token, { requestId: randomUUID(), expectedVersion: current.version,
-      command: { type: 'shoot', season: 1, round, eventId, direction: 'left', precision: 50 } });
+    const { id: eventId, kind } = current.game.match.pendingEvent;
+    const command = kind === 'dt' ? { type: 'decide', season: 1, round, eventId, quality: 50 }
+      : { type: kind === 'defense' ? 'defend' : 'shoot', season: 1, round, eventId, direction: 'left', precision: 50 };
+    const shot = await call('game', a.token, { requestId: randomUUID(), expectedVersion: current.version, command });
     assert.equal(shot.status, 200, JSON.stringify(shot.body));
     current = shot.body;
   }

@@ -2,30 +2,30 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Direction, Selection } from '../../../../supabase/functions/_shared/game/model';
+import type { Command, Selection } from '../../../../supabase/functions/_shared/game/model';
 import { readDraft, validSelection } from '@/lib/lineup-draft';
-import { GameRequestError, readSettledGame, sendDecision, simulatedPossession, type Decision, type GameSnapshot } from '@/lib/career-game';
+import { GameRequestError, readGame, readSettledGame, sendDecision, simulatedPossession, type Decision, type GameSnapshot } from '@/lib/career-game';
 import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
-import MatchArena, { type ConfirmedShot } from '../match-arena';
+import MatchFlow from '../match-flow';
 import MatchNarrative from '../match-narrative';
 import ClubCrest from '../club-crest';
 import styles from './match-screen.module.css';
 
 type Event = NonNullable<NonNullable<GameSnapshot['game']>['match']>['events'][number];
+// Milisegundos reales por minuto de partido: los 90 minutos pasan en unos 10 segundos.
+const TICK_MS = 110;
 
 export default function MatchScreen() {
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<Decision | null>(null);
-  const [accepted, setAccepted] = useState(false);
-  const [direction, setDirection] = useState<Direction>('center');
-  const [meter, setMeter] = useState<number | null>(null);
-  const [position, setPosition] = useState(50);
-  const [feedback, setFeedback] = useState<ConfirmedShot | null>(null);
   const [preparation, setPreparation] = useState<{ selection: Selection; automatic: boolean; season: number; round: number } | null>(null);
   const [startRetry, setStartRetry] = useState<Decision | null>(null);
+  // Reloj visible del partido: avanza hasta la próxima ocasión o hasta el final.
+  const [clock, setClock] = useState<number | null>(null);
+  const [flowActive, setFlowActive] = useState(false);
   const lock = useRef(false);
   const mounted = useRef(true);
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -38,10 +38,18 @@ export default function MatchScreen() {
   const away = snapshot?.clubs.find(club => club.id === match?.away);
   const playerName = useCallback((id: string) => snapshot?.clubs.flatMap(club => club.players).find(player => player.id === id)?.name ?? 'Jugador', [snapshot]);
   const pendingEvent = game?.phase === 'playing' ? game.match?.pendingEvent : null;
-  const events: Event[] = match?.events ?? [];
-  const goals = { home: match?.homeGoals ?? 0, away: match?.awayGoals ?? 0 };
-  const minute = game?.phase === 'playing' ? pendingEvent?.minute ?? events.at(-1)?.minute ?? 0 : 90;
-  const isFinal = Boolean(!preparing && game && game.phase !== 'playing' && game.lastMatch);
+  const minute = clock ?? 0;
+  const target = preparing ? 0 : game?.phase === 'playing' ? pendingEvent?.minute ?? 90 : 90;
+  const chanceReached = Boolean(pendingEvent && minute >= pendingEvent.minute);
+  const events: Event[] = (match?.events ?? []).filter(event => event.minute <= minute);
+  const goals = { home: events.filter(event => event.goal && event.clubId === match?.home).length, away: events.filter(event => event.goal && event.clubId === match?.away).length };
+  const isFinal = Boolean(!preparing && game && game.phase !== 'playing' && game.lastMatch) && minute >= 90;
+
+  useEffect(() => {
+    if (clock === null || flowActive || clock >= target) return;
+    const timer = window.setInterval(() => setClock(value => Math.min(target, (value ?? 0) + 1)), TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [clock, flowActive, target]);
 
   useEffect(() => {
     mounted.current = true;
@@ -63,6 +71,8 @@ export default function MatchScreen() {
         }
       }
       setSnapshot(data);
+      // Al volver a un partido en curso el reloj retoma desde la última jugada; uno terminado se muestra completo.
+      setClock(loadedGame?.phase === 'playing' ? loadedGame.match?.events.at(-1)?.minute ?? 0 : 90);
     }).catch(error => {
       if (mounted.current) setMessage(error instanceof GameRequestError ? withReference(error.message, error.reference) : 'No pudimos cargar el partido.');
     }).finally(() => { if (mounted.current) setBusy(false); });
@@ -73,20 +83,6 @@ export default function MatchScreen() {
       exitTimer.current = setTimeout(finishOnExit, 0);
     };
   }, []);
-
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), 1400);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
-
-  useEffect(() => {
-    if (meter === null) return;
-    let frame = 0;
-    const tick = (now: number) => { setPosition((1 - Math.abs(((now - meter) / 2000) % 2 - 1)) * 100); frame = requestAnimationFrame(tick); };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [meter]);
 
   async function startMatch() {
     if (!snapshot || !game || !preparation || lock.current) return;
@@ -114,6 +110,7 @@ export default function MatchScreen() {
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setStartRetry(null);
       setPreparation(null);
+      setClock(0);
     } catch (error) {
       if (!mounted.current) return;
       setStartRetry(decision);
@@ -124,30 +121,43 @@ export default function MatchScreen() {
     }
   }
 
-  async function shoot() {
-    if (!snapshot || !game || !pendingEvent || lock.current) return;
-    if (meter === null) { setPosition(0); setMeter(performance.now()); return; }
-    const precision = Math.round((1 - Math.abs(2 * position / 100 - 1)) * 100);
-    const decision: Decision = pending ?? { requestId: crypto.randomUUID(), expectedVersion: snapshot.version, command: { type: 'shoot', season: game.season, round: game.round, eventId: pendingEvent.id, direction, precision } };
-    lock.current = true; setBusy(true); setMessage(''); setMeter(null);
+  /** Envía la jugada que resolvió un minijuego (remate, defensa o decisión del DT) o la resolución automática. */
+  async function send(command?: Command) {
+    if (!snapshot || !game || lock.current) return;
+    const decision: Decision = pending ?? { requestId: crypto.randomUUID(), expectedVersion: snapshot.version, command: command! };
+    lock.current = true; setBusy(true); setMessage('');
     try {
       const receipt = await sendDecision(getSupabase()!, decision);
       if (!mounted.current) return;
-      const updated = { ...snapshot, ...receipt };
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
-      setSnapshot(updated); setPending(null); setAccepted(false);
-      const event = (receipt.game?.match ?? receipt.game?.lastMatch)?.events.find(item => item.id === pendingEvent.id);
-      if (event) setFeedback({ id: event.id, minute: event.minute, goal: event.goal === true, direction, player: playerName(event.playerId) });
+      setSnapshot({ ...snapshot, ...receipt }); setPending(null);
     } catch (error) {
       if (!mounted.current) return;
+      if (error instanceof GameRequestError && error.status === 409) {
+        try {
+          const current = await readGame(getSupabase()!);
+          if (mounted.current) {
+            const command = decision.command;
+            const sameEvent = 'eventId' in command && current.game?.match?.pendingEvent?.id === command.eventId;
+            activeMatch.current = current.game?.phase === 'playing' && current.game.match
+              ? { fixtureId: current.game.match.id, season: current.game.season } : null;
+            setSnapshot(current);
+            setPending(sameEvent ? { ...decision, requestId: crypto.randomUUID(), expectedVersion: current.version } : null);
+            setMessage(sameEvent ? 'La partida cambió. Reintentá la jugada con el estado actualizado.' : 'La partida se actualizó con su estado guardado.');
+          }
+        } catch {
+          if (mounted.current) { setPending(decision); setMessage('No pudimos recuperar la partida. Reintentá la jugada.'); }
+        }
+        return;
+      }
       setPending(decision);
-      setMessage(error instanceof GameRequestError ? withReference(error.message, error.reference) : 'No pudimos confirmar el remate.');
+      setMessage(error instanceof GameRequestError ? withReference(error.message, error.reference) : 'No pudimos confirmar la jugada. Reintentá para recuperar su resultado.');
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
 
   function teamStats(teamId: string | undefined, teamName: string | undefined) {
-    const teamEvents = events.filter(event => event.clubId === teamId);
-    const shots = teamEvents.length + (pendingEvent?.clubId === teamId ? 1 : 0);
+    const teamEvents = events.filter(event => event.clubId === teamId && event.kind !== 'dt');
+    const shots = teamEvents.length + (chanceReached && pendingEvent?.kind !== 'dt' && pendingEvent?.clubId === teamId ? 1 : 0);
     const scored = teamEvents.filter(event => event.goal).length;
     const possession = match && game ? simulatedPossession(game.season, match.id, match.home, events) : { home: 50, away: 50 };
     const share = preparing ? 50 : teamId === match?.home ? possession.home : possession.away;
@@ -162,7 +172,6 @@ export default function MatchScreen() {
   if (busy && !snapshot) return <main className={styles.screen}><p role="status">Cargando partido…</p></main>;
   if (!match) return <main className={styles.screen}><section className={styles.empty}><p className={styles.kicker}>MODO CARRERA</p><h1>{message || 'No hay un partido en curso.'}</h1><Link className="button" href="/carrera">Volver a Carrera</Link></section></main>;
 
-  const shooter = pendingEvent ? playerName(pendingEvent.playerId) : feedback?.player ?? '—';
   const displayEvents = [...events].sort((a, b) => a.minute - b.minute);
   const milestone = (at: number, label: string) => (
     <li className={styles.milestone}><time>{at}′</time><span>{label}</span></li>
@@ -171,8 +180,8 @@ export default function MatchScreen() {
     <li key={event.id} className={event.goal ? styles.goal : undefined}>
       <time>{event.minute}′</time>
       <div className={event.clubId === match.home ? styles.homeEvent : styles.awayEvent}>
-        <span aria-hidden="true">{event.goal ? '⚽︎' : '◎'}</span>
-        <div><strong>{playerName(event.playerId)}</strong><p>{event.goal ? '¡Gol!' : 'Ocasión fallada'}</p></div>
+        <span aria-hidden="true">{event.kind === 'dt' ? '🧠' : event.goal ? '⚽︎' : '◎'}</span>
+        <div><strong>{event.kind === 'dt' ? 'Decisión del DT' : playerName(event.playerId)}</strong><p>{event.kind === 'dt' ? 'Entretiempo' : event.goal ? '¡Gol!' : 'Ocasión fallada'}</p></div>
       </div>
     </li>
   );
@@ -180,36 +189,28 @@ export default function MatchScreen() {
     <header className={styles.scoreboard}>
       <p className={`${styles.kicker} ${styles.competition}`}>LIGA DE CARRERA · JORNADA {match.round}</p>
       <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>
-      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : `${minute}′ · ${pendingEvent ? 'Simulación pausada' : 'Encuentro en curso'}`}</span></div>
+      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : `${minute}′ · ${chanceReached ? 'Ocasión en juego' : 'Encuentro en curso'}`}</span><span className={styles.clockBar} aria-hidden="true"><i style={{ width: `${preparing ? 0 : Math.min(100, minute / 90 * 100)}%` }}/></span></div>
       <div className={`${styles.team} ${styles.away}`}><ClubCrest club={away} className={styles.crest}/><strong>{away?.name ?? 'Visitante'}</strong></div>
     </header>
     <div className={styles.matchBody}>
       {teamStats(match.home, home?.name)}
       <div className={styles.centerColumn}>
-      <section className={styles.timeline} aria-label="Cronología del partido">
-        <div className={styles.timelineHead}><h1>{isFinal ? 'Final del encuentro' : 'Acontecimientos'}</h1></div>
+      <section className={`${styles.timeline} ${flowActive ? styles.timelinePlaying : ''}`} aria-label="Cronología del partido">
+        {!flowActive && <div className={styles.timelineHead}><h1>{isFinal ? 'Final del encuentro' : 'Acontecimientos'}</h1></div>}
         {preparing && <div className={styles.kickoff}>
           <p className={styles.kicker}>TODO LISTO PARA JUGAR</p>
           <h2>El encuentro está por comenzar</h2>
           <p>{preparation?.automatic ? 'Seguí el resultado de la simulación automática.' : 'Intervení en las ocasiones de tu equipo.'}</p>
           <button className="button" disabled={busy} onClick={() => void startMatch()}>{busy ? 'Iniciando…' : startRetry ? 'Reintentar inicio' : 'Empezar partido'}</button>
         </div>}
-        {!isFinal && pendingEvent && !accepted && !feedback && <aside className={styles.chance} role="status"><p className={styles.kicker}>OPORTUNIDAD DE GOL · {pendingEvent.minute}′</p><h2>{shooter} tiene una oportunidad para convertir.</h2><button className="button" onClick={() => setAccepted(true)}>Patear</button></aside>}
-        {!isFinal && pendingEvent && accepted && <section className={styles.shooter} aria-label="Minijuego de remate">
-          <h2>Remate · {shooter}</h2><MatchArena className={styles.arena} shooter={shooter} minute={pendingEvent.minute} feedback={feedback}/>
-          <p>Elegí la dirección y detené la barra para definir la precisión.</p>
-          <div className={styles.controls}>{(['left', 'center', 'right'] as Direction[]).map((value, index) => <button className="button secondary" key={value} aria-pressed={direction === value} disabled={busy} onClick={() => setDirection(value)}>{['Izquierda', 'Centro', 'Derecha'][index]}</button>)}</div>
-          <div className={styles.meter} aria-label="Precisión del remate"><span style={{ left: `${position}%` }}/></div>
-          <button className="button" disabled={busy} onClick={() => void shoot()}>{meter === null ? 'Iniciar precisión' : 'Patear'}</button>
-        </section>}
-        {feedback && <p className={styles.result} role="status">{feedback.goal ? '¡Gol!' : 'No convirtió'} · {feedback.minute}′ · {feedback.player}</p>}
-        {message && <p className={styles.message} role="status">{message}</p>}
-        {!preparing && <ol className={styles.events} tabIndex={0} aria-label="Jugadas por minuto">
+        {!preparing && game && snapshot && <MatchFlow game={game} clubs={snapshot.clubs} disabled={busy || pending !== null} send={command => send(command)} hold={!chanceReached} onActiveChange={setFlowActive} inline className={styles.flowPanel}/>}
+        {message && <p className={styles.message} role="status">{message}{pending && !busy && <> <button className="button secondary" onClick={() => void send()}>Reintentar jugada</button></>}</p>}
+        {!preparing && !flowActive && <ol className={styles.events} tabIndex={0} aria-label="Jugadas por minuto">
           {displayEvents.filter(event => event.minute <= 45).map(renderEvent)}
           {(isFinal || minute > 45) && milestone(45, 'Fin del primer tiempo')}
           {displayEvents.filter(event => event.minute > 45).map(renderEvent)}
           {isFinal && milestone(90, 'Fin del encuentro')}
-          {!displayEvents.length && !pendingEvent && <li className={styles.quiet}>El encuentro todavía no registra ocasiones.</li>}
+          {!displayEvents.length && <li className={styles.quiet}>El encuentro todavía no registra ocasiones.</li>}
         </ol>}
       </section>
       {isFinal && game && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}

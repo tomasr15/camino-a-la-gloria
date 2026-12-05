@@ -43,9 +43,9 @@ export async function readSettledGame(client: FunctionsClient, expectedMatch?: {
 }
 
 // Presentation-only estimate, stable for a fixture and its visible events.
-export function simulatedPossession(season: number, fixtureId: string, homeId: string, events: { clubId: string }[]) {
+export function simulatedPossession(season: number, fixtureId: string, homeId: string, events: { clubId: string; kind?: string | null }[]) {
   const hash = Array.from(`${season}/${fixtureId}`).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0);
-  const balance = events.reduce((n, event) => n + (event.clubId === homeId ? 1 : -1), 0);
+  const balance = events.filter(event => event.kind !== 'dt').reduce((n, event) => n + (event.clubId === homeId ? 1 : -1), 0);
   const home = Math.max(35, Math.min(65, Math.round(50 + hash % 17 - 8 + balance * 1.5)));
   return { home, away: 100 - home };
 }

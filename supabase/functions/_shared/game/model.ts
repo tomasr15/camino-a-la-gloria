@@ -15,10 +15,14 @@ export interface Shot {
   automaticDirection: Direction; automaticPrecision: number;
   controlled: boolean; resolved: boolean; goal: boolean | null;
   direction?: Direction; precision?: number;
+  // Optional (cp2-v1 compatible): missing means a classic controlled attack.
+  kind?: "attack" | "defense" | "dt"; minigame?: string; dive?: Direction; quality?: number;
 }
 export interface Match extends Fixture {
   homeSelection: Selection; awaySelection: Selection;
   homeExpected: number; awayExpected: number; shots: Shot[];
+  /** Effect of the pre-match activity and the manager moment on the user's next controlled chances. */
+  bonus?: number;
 }
 export interface Result extends Fixture { homeGoals: number; awayGoals: number }
 export interface Standing { clubId: string; played: number; won: number; drawn: number; lost: number; for: number; against: number; points: number; rank: number }
@@ -31,11 +35,19 @@ export interface GameState {
   pending: Match[] | null;
   // Optional so states saved before it existed stay valid under cp2-v1.
   lastMatch?: Match | null;
+  /** Training of the current round: fit players gain attack, injured ones miss the match. */
+  training?: { season: number; round: number; players: Record<string, "fit" | "normal" | "injured"> };
+  /** Pre-match activity of the current round. */
+  preparation?: { season: number; round: number; activity: string; quality: number };
 }
 export type Command =
   | { type: "initialize"; clubId: string }
   | ({ type: "start" } & Selection & { season: number; round: number })
   | { type: "shoot"; season: number; round: number; eventId: string; direction: Direction; precision: number }
+  | { type: "defend"; season: number; round: number; eventId: string; direction: Direction; precision: number }
+  | { type: "decide"; season: number; round: number; eventId: string; quality: number }
+  | { type: "train"; season: number; round: number; playerId: string; scores: number[] }
+  | { type: "prepare"; season: number; round: number; activity: string; quality: number }
   | { type: "auto"; season: number; round: number }
   | { type: "nextSeason"; season: number; offerClubId: string | null };
 export class GameError extends Error {

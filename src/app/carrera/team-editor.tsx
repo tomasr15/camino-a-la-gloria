@@ -18,14 +18,14 @@ function Shirt() {
   </svg>;
 }
 
-function PlayerCard({ player, active, starter, detailsId, onSelect }: {
-  player: Player; active: boolean; starter: boolean; detailsId: string; onSelect: () => void;
+function PlayerCard({ player, active, starter, injured = false, detailsId, onSelect }: {
+  player: Player; active: boolean; starter: boolean; injured?: boolean; detailsId: string; onSelect: () => void;
 }) {
   return <button type="button" className={styles.playerCard} aria-pressed={active} aria-controls={detailsId}
-    aria-label={`${player.name}, ${singularPosition[player.position]}, ${starter ? 'titular' : 'suplente'}`}
+    aria-label={`${player.name}, ${singularPosition[player.position]}, ${starter ? 'titular' : 'suplente'}${injured ? ', lesionado esta fecha' : ''}`}
     title={player.name} onClick={onSelect} data-player-id={player.id}>
     <span className={styles.cardFace}><span className={styles.cardPosition}>{shortPosition[player.position]}</span><Shirt/></span>
-    <span className={styles.playerName}>{player.name}</span>
+    <span className={styles.playerName}>{injured ? '🩹 ' : ''}{player.name}</span>
   </button>;
 }
 
@@ -50,8 +50,13 @@ function PitchLines() {
   </svg>;
 }
 
-export default function TeamEditor({ club, selection, disabled, persisted, onChange }: {
-  club: Club; selection: Selection; disabled: boolean; persisted: boolean; onChange: (value: Selection) => void;
+/** Once recomendado sin los lesionados de la fecha. */
+function recommended(club: Club, formation: Formation, injured: string[]) {
+  return bestLineup({ ...club, players: club.players.filter(player => !injured.includes(player.id)) }, formation);
+}
+
+export default function TeamEditor({ club, selection, disabled, persisted, onChange, injured = [] }: {
+  club: Club; selection: Selection; disabled: boolean; persisted: boolean; onChange: (value: Selection) => void; injured?: string[];
 }) {
   const titleId = useId();
   const detailsId = useId();
@@ -67,7 +72,9 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
   const hasVacancy = selected && samePosition.length < counts[selected.position];
   const replacement = samePosition.find(player => player.id === replacementId) ?? samePosition[0];
   const extras = positions.flatMap(position => starters.filter(player => player.position === position).slice(counts[position]));
-  const valid = validSelection(club, selection);
+  const injuredStarter = selection.lineup.some(id => injured.includes(id));
+  const valid = validSelection(club, selection) && !injuredStarter;
+  const selectedInjured = Boolean(selected && injured.includes(selected.id));
   const rowClass = { FWD: styles.forwards, MID: styles.midfielders, DEF: styles.defenders, GK: styles.goalkeeper };
 
   function selectPlayer(player: Player) {
@@ -76,7 +83,7 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
   }
 
   function changeStarter() {
-    if (disabled || !selected) return;
+    if (disabled || !selected || (selectedInjured && !isStarter)) return;
     if (isStarter) {
       onChange({ ...selection, lineup: selection.lineup.filter(id => id !== selected.id) });
     } else if (hasVacancy) {
@@ -95,7 +102,7 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
       <label>Táctica<select aria-label="Táctica" value={selection.tactic} disabled={disabled} onChange={event => onChange({ ...selection, tactic: event.target.value as Tactic })}>
         <option value="defensive">Defensiva</option><option value="balanced">Equilibrada</option><option value="offensive">Ofensiva</option>
       </select></label>
-      <button type="button" className={styles.recommend} disabled={disabled} onClick={() => onChange({ ...selection, lineup: bestLineup(club, selection.formation) })}>Once recomendado</button>
+      <button type="button" className={styles.recommend} disabled={disabled} onClick={() => onChange({ ...selection, lineup: recommended(club, selection.formation, injured) })}>Once recomendado</button>
       <p className={styles.instructions}>Elegí un jugador para ver sus atributos o cambiar tu once titular.</p>
       <p className={styles.positionLegend}>ARQ · DEF · MED · DEL</p>
     </aside>
@@ -106,7 +113,7 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
         const players = starters.filter(player => player.position === position);
         return <div className={`${styles.pitchRow} ${rowClass[position]}`} key={position}>
           {Array.from({ length: counts[position] }, (_, index) => <div className={styles.slot} key={index}>
-            {players[index] ? <PlayerCard player={players[index]} active={selected?.id === players[index].id} starter detailsId={detailsId} onSelect={() => selectPlayer(players[index])}/>
+            {players[index] ? <PlayerCard player={players[index]} active={selected?.id === players[index].id} starter injured={injured.includes(players[index].id)} detailsId={detailsId} onSelect={() => selectPlayer(players[index])}/>
               : <span className={styles.emptySlot} aria-label={`Puesto vacante: ${singularPosition[position]}`}><span>{shortPosition[position]}</span><span className={styles.vacancyMark}>+</span><small>Vacante</small></span>}
           </div>)}
         </div>;
@@ -116,26 +123,26 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
     <aside className={`${styles.panel} ${styles.details}`}>
       <div className={styles.lineupSummary}>
         <h2>Tu once</h2>
-        <p className={styles.lineupStatus} role="status" aria-live="polite"><strong>{selection.lineup.length} / 11 titulares</strong><span className={valid ? styles.valid : styles.incomplete}>{valid ? 'Once válido' : 'Completá los puestos indicados antes de jugar'}</span></p>
+        <p className={styles.lineupStatus} role="status" aria-live="polite"><strong>{selection.lineup.length} / 11 titulares</strong><span className={valid ? styles.valid : styles.incomplete}>{valid ? 'Once válido' : injuredStarter ? 'Sacá al lesionado del once' : 'Completá los puestos indicados antes de jugar'}</span></p>
         <dl className={styles.positionCounts}>{positions.map(position => <div key={position}><dt>{positionLabels[position]}</dt><dd>{starters.filter(player => player.position === position).length} / {counts[position]}</dd></div>)}</dl>
         {extras.length > 0 && <div className={styles.extras}><p>Revisá estos titulares que exceden el cupo:</p>{extras.map(player => <button type="button" key={player.id} onClick={() => selectPlayer(player)}>{player.name}</button>)}</div>}
       </div>
       {selected && <section className={styles.playerDetails} id={detailsId} aria-label="Detalle del jugador">
-        <div aria-live="polite"><p className={styles.eyebrow}>JUGADOR SELECCIONADO</p><h3>{selected.name}</h3><p className={styles.playerRole}>{singularPosition[selected.position]} · {isStarter ? 'Titular' : 'Suplente'}</p></div>
+        <div aria-live="polite"><p className={styles.eyebrow}>JUGADOR SELECCIONADO</p><h3>{selected.name}</h3><p className={styles.playerRole}>{singularPosition[selected.position]} · {isStarter ? 'Titular' : 'Suplente'}{selectedInjured ? ' · Lesionado esta fecha' : ''}</p></div>
         <dl className={styles.attributes}>
           {([{ key: 'attack', label: 'Ataque' }, { key: 'defense', label: 'Defensa' }, { key: 'saves', label: 'Atajadas' }] as const).map(attribute => <div key={attribute.key}>
             <dt>{attribute.label}</dt><dd><meter min={0} max={100} value={selected[attribute.key]} aria-label={`${attribute.label} de ${selected.name}`}/><span>{selected[attribute.key]}</span></dd>
           </div>)}
         </dl>
         {!isStarter && !hasVacancy && replacement && <label className={styles.replacement}>Reemplazar a<select aria-label="Reemplazar a" value={replacement.id} disabled={disabled} onChange={event => setReplacementId(event.target.value)}>{samePosition.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>}
-        <button type="button" className={styles.selectionAction} disabled={disabled} onClick={changeStarter}>{isStarter ? 'Quitar del once' : hasVacancy ? 'Agregar al once' : 'Cambiar titular'}</button>
+        <button type="button" className={styles.selectionAction} disabled={disabled || (selectedInjured && !isStarter)} onClick={changeStarter}>{isStarter ? 'Quitar del once' : hasVacancy ? 'Agregar al once' : 'Cambiar titular'}</button>
       </section>}
     </aside>
 
     <section className={`${styles.panel} ${styles.bench}`} aria-label="Suplentes">
       <h2>Suplentes</h2>
       <div className={styles.benchRail} tabIndex={0} role="group" aria-label="Jugadores suplentes; desplazá para ver el plantel">
-        {substitutes.map(player => <PlayerCard key={player.id} player={player} active={selected?.id === player.id} starter={false} detailsId={detailsId} onSelect={() => selectPlayer(player)}/>)}
+        {substitutes.map(player => <PlayerCard key={player.id} player={player} active={selected?.id === player.id} starter={false} injured={injured.includes(player.id)} detailsId={detailsId} onSelect={() => selectPlayer(player)}/>)}
         {substitutes.length === 0 && <p className={styles.benchEmpty}>Todos los jugadores están en el once.</p>}
       </div>
     </section>

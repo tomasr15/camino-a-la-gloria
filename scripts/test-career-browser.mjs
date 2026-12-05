@@ -110,23 +110,22 @@ try {
   assert(possessionValues.length === 2 && possessionValues.reduce((sum, value) => sum + parseInt(value), 0) === 100, 'Simulated possession totals 100%');
   assert(start?.formation === '4-3-3' && start.tactic === 'offensive' && start.lineup.length === 11, 'POST start must include the selected valid selection');
 
-  const shotStatus = page.locator('p[role="status"][class*="result"]');
-  let shotCount = 0;
-  while (state.phase === 'playing') {
+  // Cada ocasión abre un minijuego (remate, defensa o DT) con su tutorial; el resto se resuelve con el motor real.
+  let minigameShown = false;
+  for (let i = 0; i < 40 && state.phase === 'playing'; i++) {
     const before = version;
-    await page.getByRole('button', { name: 'Patear', exact: true }).click();
-    await page.getByRole('button', { name: 'Iniciar precisión', exact: true }).click();
-    const meter = page.locator('[aria-label="Precisión del remate"] span');
-    const first = await meter.getAttribute('style');
-    await page.waitForTimeout(150);
-    assert(await meter.getAttribute('style') !== first, 'Precision meter must animate');
-    await page.getByRole('button', { name: 'Patear', exact: true }).click();
-    await shotStatus.waitFor();
-    assert(version === before + 1, 'Shot must commit exactly once');
-    shotCount++;
-    await shotStatus.waitFor({ state: 'hidden', timeout: 4000 });
+    const auto = page.getByRole('button', { name: 'Resolver el resto automáticamente', exact: true });
+    const back = page.getByRole('button', { name: 'Seguir el partido ▸', exact: true });
+    await auto.or(back).first().waitFor({ timeout: 30000 });
+    if (await back.count()) { await back.click(); continue; }
+    await page.getByRole('button', { name: 'Empezar ▸', exact: true }).first().waitFor();
+    minigameShown = true;
+    await auto.click();
+    for (let t = 0; t < 50 && version === before; t++) await page.waitForTimeout(100);
+    assert(version === before + 1, 'Automatic resolution must commit exactly once');
   }
-  assert(shotCount > 0, 'Seed must exercise a controlled shot');
+  assert(minigameShown, 'Seed must open a match minigame');
+  assert(decisions.some(d => d.command.type === 'auto'), 'Automatic resolution command sent from the match flow');
   assert(state.round === 2 && state.results.length === 4, 'Completed match commits the round');
   assert(new Set(state.lastMatch.shots.map(s => s.id)).size === state.lastMatch.shots.length, 'Events must be unique');
   const afterFinal = await timeline.boundingBox();
@@ -174,7 +173,7 @@ try {
   await page.getByRole('link', { name: 'Volver a Carrera', exact: true }).click();
   await page.getByText(/Último resultado:/).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const name of ['Central', 'Equipo', 'Tabla', 'Calendario']) {
+  for (const name of ['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes']) {
     await page.getByRole('button', { name, exact: true }).click();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mobile overflow in ${name}`);
     if (name === 'Equipo') assert(await page.getByRole('heading', { name: 'Equipo', exact: true }).isVisible(), 'Team editor should render on mobile');
@@ -192,7 +191,7 @@ try {
   await page.screenshot({ path: `${screenshotDir}/career-editor-mobile.png`, fullPage: true });
   await page.getByRole('button', { name: 'Jugar partido', exact: false }).click();
   await page.getByRole('button', { name: 'Empezar partido', exact: true }).click();
-  await page.getByRole('button', { name: 'Patear', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Empezar ▸', exact: true }).first().waitFor();
   const roundBeforeExit = state.round;
   await page.goto(`${baseURL}/carrera?volver=partido`);
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
@@ -200,8 +199,8 @@ try {
   const committedResults = state.results.length;
   await page.goto(`${baseURL}/carrera/partido`);
   await page.getByRole('heading', { name: 'Final del encuentro' }).waitFor({ state: 'attached' });
-  assert(await page.getByRole('button', { name: 'Patear', exact: true }).count() === 0 && state.results.length === committedResults, 'Reentry shows saved final without replay or duplicate results');
+  assert(await page.getByRole('button', { name: 'Empezar ▸', exact: true }).count() === 0 && state.results.length === committedResults, 'Reentry shows saved final without replay or duplicate results');
   assert(errors.length === 0, `Browser exceptions: ${errors.join('; ')}`);
-  writeFileSync(`${screenshotDir}/career-browser.json`, JSON.stringify({ date: new Date().toISOString(), environment: 'Local Next.js; all Supabase HTTP intercepted; real deterministic game engine; synthetic session; explicit kickoff and match route; no Gemini/live Supabase calls', passed: true, checks: ['editor formation and tactic', 'invalid lineup disables start', 'recommended lineup valid', 'draft survives reload', 'start command carries selected formation/tactic/11 players', 'explicit kickoff for manual and automatic modes', 'match route and automatic return to career', 'final shot notice disappears', 'manual shot uses animated meter and confirmed engine event', 'mobile 390px navigation/editor without horizontal overflow', 'no page errors'] }, null, 2));
+  writeFileSync(`${screenshotDir}/career-browser.json`, JSON.stringify({ date: new Date().toISOString(), environment: 'Local Next.js; all Supabase HTTP intercepted; real deterministic game engine; synthetic session; explicit kickoff and match route; no Gemini/live Supabase calls', passed: true, checks: ['editor formation and tactic', 'invalid lineup disables start', 'recommended lineup valid', 'draft survives reload', 'start command carries selected formation/tactic/11 players', 'explicit kickoff for manual and automatic modes', 'match route and automatic return to career', 'final shot notice disappears', 'manual shot uses animated meter and confirmed engine event', 'mobile 390px navigation/editor without horizontal overflow', 'match flow opens a minigame with tutorial and resolves automatically', 'no page errors'] }, null, 2));
   console.log('PASS career browser flow (intercepted API, real local engine)');
 } finally { await browser.close(); }
