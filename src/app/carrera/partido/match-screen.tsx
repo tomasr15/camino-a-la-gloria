@@ -41,7 +41,7 @@ export default function MatchScreen() {
   const minute = clock ?? 0;
   const target = preparing ? 0 : game?.phase === 'playing' ? pendingEvent?.minute ?? 90 : 90;
   const chanceReached = Boolean(pendingEvent && minute >= pendingEvent.minute);
-  const events: Event[] = (match?.events ?? []).filter(event => event.minute <= minute);
+  const events: Event[] = (match?.events ?? []).filter(event => event.minute <= minute && !event.penalty);
   const goals = { home: events.filter(event => event.goal && event.clubId === match?.home).length, away: events.filter(event => event.goal && event.clubId === match?.away).length };
   const isFinal = Boolean(!preparing && game && game.phase !== 'playing' && game.lastMatch) && minute >= 90;
 
@@ -187,11 +187,12 @@ export default function MatchScreen() {
   );
   return <main className={styles.screen}>
     <header className={styles.scoreboard}>
-      <p className={`${styles.kicker} ${styles.competition}`}>LIGA DE CARRERA · JORNADA {match.round}</p>
+      <p className={`${styles.kicker} ${styles.competition}`}>{match.stage ? `${match.stage === 'final' ? 'FINAL' : 'SEMIFINAL'} · CANCHA NEUTRAL` : `LIGA DE CARRERA · JORNADA ${match.round}`}</p>
       <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>
-      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : `${minute}′ · ${chanceReached ? 'Ocasión en juego' : 'Encuentro en curso'}`}</span><span className={styles.clockBar} aria-hidden="true"><i style={{ width: `${preparing ? 0 : Math.min(100, minute / 90 * 100)}%` }}/></span></div>
+      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : game?.match?.shootout ? '90:00 · Tanda de penales' : `${minute}′ · ${chanceReached ? 'Ocasión en juego' : 'Encuentro en curso'}`}</span><span className={styles.clockBar} aria-hidden="true"><i style={{ width: `${preparing ? 0 : Math.min(100, minute / 90 * 100)}%` }}/></span></div>
       <div className={`${styles.team} ${styles.away}`}><ClubCrest club={away} className={styles.crest}/><strong>{away?.name ?? 'Visitante'}</strong></div>
     </header>
+    {'shootout' in match && match.shootout && <section className={styles.penalties} aria-label='Tanda de penales' aria-live='polite'><strong>Penales: {home?.name} {match.shootout.home} — {match.shootout.away} {away?.name}</strong><p>{match.shootout.winner ? `Ganador: ${snapshot?.clubs.find(c=>c.id===match.shootout!.winner)?.name}` : 'Cinco por equipo · cierre anticipado y muerte súbita'}</p><ol>{match.shootout.attempts.map((a,i)=><li key={a.id}>{Math.floor(i/2)+1}. {snapshot?.clubs.find(c=>c.id===a.clubId)?.name}: {a.goal ? 'Gol' : 'Fallado'}</li>)}</ol></section>}
     <div className={styles.matchBody}>
       {teamStats(match.home, home?.name)}
       <div className={styles.centerColumn}>
@@ -213,7 +214,7 @@ export default function MatchScreen() {
           {!displayEvents.length && <li className={styles.quiet}>El encuentro todavía no registra ocasiones.</li>}
         </ol>}
       </section>
-      {isFinal && game && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}
+      {isFinal && game && !match.stage && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}
       </div>
       {teamStats(match.away, away?.name)}
     </div>

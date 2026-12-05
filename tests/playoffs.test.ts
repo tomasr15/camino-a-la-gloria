@@ -5,6 +5,7 @@ import { schedule, seasonBonus, table } from '../supabase/functions/_shared/game
 import { createPlayoffs, resolvePenalty, shootoutWinner } from '../supabase/functions/_shared/game/playoffs';
 import { simulateMatch } from '../supabase/functions/_shared/game/simulation';
 import type { GameState, Shot } from '../supabase/functions/_shared/game/model';
+import { calendarFixtures, resultOutcome } from '../src/lib/career-calendar';
 
 function league(seed = 'cup', rank = 1) {
   const s = initialize(clubs[0].id, seed);
@@ -35,6 +36,14 @@ describe('playoffs', () => {
     expect(s.phase).toBe('finished');expect(s.playoffs!.results).toHaveLength(3);
     expect(publicView(s).playoffTheme).toBe(false);expect(s.lastMatch).toBeUndefined();
     expect(s.reputation).toBe(20 + seasonBonus(s.clubId,8));
+  });
+  it('shows knockout fixtures and penalty winners in the career calendar', () => {
+    const s=league('calendar');createPlayoffs(s);
+    while(s.phase!=='finished') Object.assign(s,auto(start(s)));
+    const view=publicView(s), fixtures=calendarFixtures(view);
+    expect(fixtures.some(f=>f.stage==='semifinal' && f.neutral && f.result)).toBe(true);
+    expect(resultOutcome({id:'p',round:15,home:'h',away:'a',homeGoals:1,awayGoals:1,winner:'h'},'h')).toBe('win');
+    expect(resultOutcome({id:'p',round:15,home:'h',away:'a',homeGoals:1,awayGoals:1,winner:'h'},'a')).toBe('loss');
   });
   it('removes home advantage without changing ordinary league simulation', () => {
     const h=clubs[0],a=clubs[1],hs={formation:'4-4-2',tactic:'balanced',lineup:bestLineup(h,'4-4-2')} as const;
