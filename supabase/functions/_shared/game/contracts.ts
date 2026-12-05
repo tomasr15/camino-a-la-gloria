@@ -27,33 +27,36 @@ export function parseCommand(input: unknown): Command {
   if (c.type === "start") {
     exactKeys(c, ["type", "season", "round", "formation", "tactic", "lineup"]);
     if (!["4-4-2", "4-3-3"].includes(String(c.formation)) || !["defensive", "balanced", "offensive"].includes(String(c.tactic)) || !Array.isArray(c.lineup) || c.lineup.length !== 11) throw new GameError("INVALID_INPUT", 400);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), formation: c.formation as Formation, tactic: c.tactic as Tactic, lineup: c.lineup.map(id => text(id)) };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), formation: c.formation as Formation, tactic: c.tactic as Tactic, lineup: c.lineup.map(id => text(id)) };
   }
   if (c.type === "shoot") {
     exactKeys(c, ["type", "season", "round", "eventId", "direction", "precision"]);
     if (!["left", "center", "right"].includes(String(c.direction)) || typeof c.precision !== "number" || !Number.isFinite(c.precision) || c.precision < 0 || c.precision > 100) throw new GameError("INVALID_INPUT", 400);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
   }
   if (c.type === "defend") {
     exactKeys(c, ["type", "season", "round", "eventId", "direction", "precision"]);
     if (!["left", "center", "right"].includes(String(c.direction)) || typeof c.precision !== "number" || !Number.isFinite(c.precision) || c.precision < 0 || c.precision > 100) throw new GameError("INVALID_INPUT", 400);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), eventId: text(c.eventId), direction: c.direction as Direction, precision: c.precision };
   }
   if (c.type === "decide") {
     exactKeys(c, ["type", "season", "round", "eventId", "quality"]);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), eventId: text(c.eventId), quality: score(c.quality) };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), eventId: text(c.eventId), quality: score(c.quality) };
   }
   if (c.type === "train") {
     exactKeys(c, ["type", "season", "round", "playerId", "scores"]);
     if (!Array.isArray(c.scores) || c.scores.length !== 5) throw new GameError("INVALID_INPUT", 400);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), playerId: text(c.playerId), scores: c.scores.map(score) };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), playerId: text(c.playerId), scores: c.scores.map(score) };
   }
   if (c.type === "prepare") {
     exactKeys(c, ["type", "season", "round", "activity", "quality"]);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14), activity: text(c.activity, 40), quality: score(c.quality) };
+    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), activity: text(c.activity, 40), quality: score(c.quality) };
   }
   if (c.type === "auto") {
-    exactKeys(c, ["type", "season", "round"]); return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 14) };
+    exactKeys(c, ["type", "season", "round"]); return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16) };
+  }
+  if (c.type === "celebrate") {
+    exactKeys(c, ["type", "season"]); return { type: c.type, season: integer(c.season, 1, 10000) };
   }
   if (c.type === "nextSeason") {
     exactKeys(c, ["type", "season", "offerClubId"]); return { type: c.type, season: integer(c.season, 1, 9999), offerClubId: c.offerClubId === null ? null : text(c.offerClubId) };

@@ -76,11 +76,11 @@ export function resolveAutomatically(shot: Shot): void {
   if (shot.kind === "dt") return decide(shot, 50);
   resolve(shot, shot.automaticDirection, shot.automaticPrecision);
 }
-export interface MatchOptions { fit?: string[]; bonus?: number; classic?: boolean }
+export interface MatchOptions { fit?: string[]; bonus?: number; classic?: boolean; neutral?: boolean }
 export function simulateMatch(fixture: Fixture, home: Club, away: Club, homeSelection: Selection, awaySelection: Selection,
   homeConfidence: number, awayConfidence: number, rootSeed: string, controlledClubId: string, options: MatchOptions = {}): Match {
   const hs = strength(home, homeSelection, homeConfidence), as = strength(away, awaySelection, awayConfidence);
-  const homeExpected = expectedGoals(hs.attack, as.defense, true), awayExpected = expectedGoals(as.attack, hs.defense, false);
+  const homeExpected = expectedGoals(hs.attack, as.defense, !options.neutral), awayExpected = expectedGoals(as.attack, hs.defense, false);
   const seed = rootSeed + ":" + fixture.id;
   const fit = (id: string) => (id === controlledClubId ? options.fit ?? [] : []);
   const shots = [
