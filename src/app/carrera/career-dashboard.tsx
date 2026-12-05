@@ -138,10 +138,31 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
       </div>
     </main>;
   }
-  const standings = () => <div className={styles.tableWrap}><table><caption className={styles.srOnly}>Clasificación de la temporada</caption><thead><tr><th scope="col">Pos.</th><th scope="col">Club</th><th scope="col">PJ</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead><tbody>{(game?.table)?.map(row => <tr key={row.clubId} className={row.clubId === game?.clubId ? styles.own : ''}><td>{row.rank}</td><th scope="row">{name(row.clubId)}{row.clubId === game?.clubId && <span className={styles.srOnly}> · Tu equipo</span>}</th><td>{row.played}</td><td>{row.for - row.against}</td><td><strong>{row.points}</strong></td></tr>)}</tbody></table></div>;
+  const standings = (compact = false) => <>
+    <div className={styles.tableWrap}>
+      <table>
+        <caption className={styles.srOnly}>Clasificación de la temporada</caption>
+        <thead><tr><th scope="col">Pos.</th><th scope="col">Club</th><th scope="col">PJ</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead>
+        <tbody>{game?.table.slice(0, compact ? 6 : undefined).map(row => (
+          <tr key={row.clubId} className={[row.rank <= 4 ? styles.cupZone : '', row.clubId === game.clubId ? styles.own : ''].filter(Boolean).join(' ')}>
+            <td>{row.rank}</td>
+            <th scope="row"><span className={styles.standingClub}>
+              <ClubCrest club={clubById(row.clubId)} className={styles.standingCrest}/>
+              <span>{name(row.clubId)}{row.clubId === game.clubId && <span className={styles.srOnly}> · Tu equipo</span>}</span>
+            </span></th>
+            <td>{row.played}</td><td>{row.for - row.against}</td><td><strong>{row.points}</strong></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+    {compact ? <div className={styles.tableCardFooter}>
+      <p className={styles.cupLegend}><span aria-hidden="true"/>Zona de clasificación a la copa</p>
+      <button className={styles.more} onClick={() => setTab('Tabla')}>Ver tabla completa ↗</button>
+    </div> : <p className={styles.cupLegend}><span aria-hidden="true"/>Zona de clasificación a la copa</p>}
+  </>;
   const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>J{f.round}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
-  return <main className={`${styles.dashboard} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+  return <main className={`${styles.dashboard} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
     <div className={styles.content}><header className={styles.header}><div className={styles.manager}><ClubMark club={club}/><div><p className={styles.kicker}>CAMINO A LA GLORIA</p><strong>{managerName}</strong><p>{club?.name ?? 'Tu próxima oportunidad'}</p></div></div><div className={styles.summary}>{game && <><span>Temporada <b>{game.season}</b></span><span>Reputación <b>{game.reputation}</b></span><span>Posición <b>{overview?.standing?.rank ?? '—'}°</b></span></>}<button className="text-button" disabled={busy} onClick={() => { void onSignOut().catch(() => setMessage("No pudimos cerrar la sesión. Volvé a intentar.")); }}>Cerrar sesión</button></div></header>
     <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<button onClick={refresh} disabled={busy || pending !== null}>Actualizar ↻</button></nav>
     <div role="status" aria-live="polite" className={styles.feedback}>{statusMessage}{pending && !busy && <button className="button secondary" onClick={() => void act()}>Reintentar acción</button>}</div>
@@ -151,7 +172,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
       <div className={styles.board}>
         <section className={`${styles.card} ${styles.nextMatch}`}><p className={styles.kicker}>{game.phase === 'finished' ? 'TEMPORADA COMPLETA' : `JORNADA ${game.round} · LIGA DE CARRERA`}</p><h1>{game.phase === 'finished' ? 'El próximo capítulo.' : game.phase === 'playing' ? 'El partido sigue.' : 'Próximo partido'}</h1>{next ? <><div className={styles.versus}><div><ClubMark club={clubById(next.home)}/><strong>{name(next.home)}</strong></div><span>VS</span><div><ClubMark club={clubById(next.away)}/><strong>{name(next.away)}</strong></div></div><p>{next.home === game.clubId ? 'Jugás de local' : 'Jugás de visitante'} · Temporada {game.season}</p><small>Fecha de carrera · {calendarDateLabel(fixtureDate(game.season, next.round))}</small></> : <p>Terminaste la temporada. Elegí dónde continuar tu carrera.</p>}</section>
         <section className={styles.actions} aria-label="Acciones del partido"><button className={styles.play} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(false)}><span aria-hidden="true">▶</span><strong>{game.phase === 'playing' ? 'Continuar partido' : 'Jugar partido'}</strong><small>Resolvé las ocasiones</small></button><button className={styles.simulate} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(true)}><span aria-hidden="true">▶▶</span><strong>Simular partido</strong><small>Resolución automática</small></button></section>
-        <section className={`${styles.card} ${styles.tableCard}`}><div className={styles.cardHeading}><h2>Tabla de posiciones</h2><span>{overview?.standing?.points ?? 0} PTS</span></div>{standings()}<button className={styles.more} onClick={() => setTab('Tabla')}>Ver tabla completa ↗</button></section>
+        <section className={`${styles.card} ${styles.tableCard}`}><div className={styles.cardHeading}><h2>Tabla de posiciones</h2></div>{standings(true)}</section>
         <section className={`${styles.card} ${styles.calendarCard}`}><div className={styles.cardHeading}><h2>Próximos encuentros</h2><span>CALENDARIO</span></div>{upcomingFixtures()}{game.phase === 'finished' && <p>Calendario de esta temporada completado.</p>}<button className={styles.more} onClick={() => setTab('Calendario')}>Ver temporada completa ↗</button></section>
         <section className={`${styles.card} ${styles.progressCard}`}><p className={styles.kicker}>EL PULSO DEL CLUB</p><h2>{Math.round((game.confidence[game.clubId] ?? 0) * 100)}% <small>confianza</small></h2><meter className={styles.confidenceMeter} min={0} max={100} value={Math.round((game.confidence[game.clubId] ?? 0) * 100)} aria-label="Confianza del club"/><p>Objetivo: primeros {club?.target}</p>{game.lastMatch ? <p>Último resultado: {name(game.lastMatch.home)} {game.lastMatch.homeGoals} — {game.lastMatch.awayGoals} {name(game.lastMatch.away)}</p> : <p>Una temporada por construir.</p>}</section>
       </div>
@@ -160,7 +181,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
       {game.phase === 'finished' && <section className={`${styles.card} ${styles.encounter}`}><h2>Tu próxima temporada</h2><div className={styles.clubChoices}><button className="button" disabled={disabled} onClick={() => void act({ type: 'nextSeason', season: game.season, offerClubId: null })}>Seguir en {club?.name}</button>{game.offers.map(id => <button className="button secondary" key={id} disabled={disabled} onClick={() => void act({ type: 'nextSeason', season: game.season, offerClubId: id })}>Aceptar oferta de {name(id)}</button>)}</div></section>}
       </div>
     </>}
-    {game && tab === 'Tabla' && <section className={styles.card}><h1>La clasificación.</h1>{standings()}<p className="fine">Desempate: puntos, diferencia de gol, goles a favor, victorias y sorteo persistido del motor.</p></section>}
+    {game && tab === 'Tabla' && <section className={`${styles.card} ${styles.standingsPanel}`}><h1>La clasificación.</h1>{standings()}<p className="fine">Desempate: puntos, diferencia de gol, goles a favor, victorias y sorteo persistido del motor.</p></section>}
     {game && snapshot && tab === 'Calendario' && <CareerCalendar key={`${game.season}:${game.clubId}`} game={game} clubs={snapshot.clubs}/>}
     {game && club && draft && tab === 'Equipo' && <TeamEditor club={club} injured={injured} selection={draft.value} disabled={disabled || game.phase !== 'ready'} persisted={draft.persisted} onChange={editSelection}/>}
     {tab === 'Ajustes' && <section className={styles.card}><p className={styles.kicker}>AJUSTES</p><h1>Así se ven tus jugadores.</h1><p>Elegí cómo se dibujan los jugadores en los minijuegos. Se guarda en este navegador y podés cambiarlo cuando quieras.</p><StylePicker club={club}/></section>}
