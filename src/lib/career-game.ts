@@ -21,7 +21,8 @@ export async function sendDecision(client: FunctionsClient, decision: Decision) 
   return response.data;
 }
 
-// A match left outside its live screen cannot be resumed. Reuse auto and its
+// League matches left outside their live screen settle automatically. Playoffs resume
+// from persisted events, including the last confirmed penalty. Reuse auto and its
 // version checks; a concurrent shot/exit may win, but never finish a new fixture.
 export async function readSettledGame(client: FunctionsClient, expectedMatch?: { fixtureId: string; season: number }): Promise<GameSnapshot> {
   let snapshot = await readGame(client);
@@ -29,6 +30,7 @@ export async function readSettledGame(client: FunctionsClient, expectedMatch?: {
   const season = expectedMatch?.season ?? snapshot.game?.season;
   for (let attempt = 0; attempt < 3; attempt++) {
     const game = snapshot.game;
+    if (game?.playoffs) return snapshot;
     if (game?.phase !== 'playing' || game.match?.id !== fixtureId || game.season !== season) return snapshot;
     try {
       const receipt = await sendDecision(client, { requestId: crypto.randomUUID(), expectedVersion: snapshot.version,
