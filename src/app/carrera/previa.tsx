@@ -20,7 +20,7 @@ function offered(season: number, round: number) {
   return [0, 1, 2].map(i => PREP_GAMES[(start + i * 4) % PREP_GAMES.length]);
 }
 
-export default function Previa({ game, clubs, disabled, send }: { game: View; clubs: Club[]; disabled: boolean; send: (command: Command) => Promise<void> }) {
+export default function Previa({ game, clubs, disabled, send, saveError, retrySave, saving }: { game: View; clubs: Club[]; disabled: boolean; send: (command: Command) => Promise<void>; saveError?: string; retrySave?: () => void; saving?: boolean }) {
   const club = clubs.find(c => c.id === game.clubId)!;
   const next = game.calendar.find(f => f.round === game.round && (f.home === game.clubId || f.away === game.clubId));
   const rivalId = next ? (next.home === game.clubId ? next.away : next.home) : club.id;
@@ -56,6 +56,8 @@ export default function Previa({ game, clubs, disabled, send }: { game: View; cl
     {trainee && traineePlayer && <Overlay title={`Entrenamiento · ${traineePlayer.name}`} subtitle={drill ? `Ejercicio ${scores.length + 1} de ${TRAINING_DRILLS.length}` : 'Resultado'}
       footer={drill ? undefined : <>
         <p>{trained[trainee] ? `${traineePlayer.name}: ${STATUS[trained[trainee]]}.` : 'Guardando el entrenamiento…'}</p>
+        {saveError && <p role="alert">{saveError}</p>}
+        {retrySave && <button className="button" disabled={saving} onClick={retrySave}>Reintentar entrenamiento</button>}
         <button className="button" disabled={disabled || !trained[trainee]} onClick={() => { setTrainee(null); setScores([]); }} autoFocus>Volver al panel ▸</button>
       </>}>
       <div className={j.drills}>{TRAINING_DRILLS.map((d, i) => <span key={d} className={i < scores.length ? (scores[i] >= DRILL_PASS ? j.drillOk : j.drillBad) : i === scores.length ? j.drillNow : undefined}>{GAMES.training[d].name}<br />{i < scores.length ? `${scores[i]}` : ''}</span>)}</div>
