@@ -266,3 +266,4 @@
 .centerColumn > .timeline.timelinePlaying { height: auto; min-height: max(320px, 55.5dvh); }
 .timeline > .flowPanel { flex: 1 1 auto; min-width: 0; margin: 0; padding: 12px; display: flex; flex-direction: column; overflow-x: clip; border-radius: inherit; }
 .penalties{width:min(1450px,100%);margin:0 auto;padding:14px 18px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}.penalties strong{color:var(--lime)}.penalties p{font-size:12px;color:var(--muted)}.penalties ol{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:8px 0 0;font-size:12px}
+.screen.titleTheme{background:linear-gradient(110deg,#080808f2,#21190bdf),url('/images/career-stadium.png') center/cover fixed}.titleTheme .scoreboard,.titleTheme .stats,.titleTheme .timeline{background:#14120fed;border-color:var(--line)}

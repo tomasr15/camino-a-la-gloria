@@ -193,3 +193,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .playerCard, .recommend, .selectionAction { transition: border-color .15s, background .15s; }
 }
+:global([data-career-theme="title"]) .panel{background:linear-gradient(135deg,#242015ed,#100f0ded);border-color:var(--line)}
+:global([data-career-theme="title"]) .editor select{background:var(--surface);border-color:var(--line)}
+:global([data-career-theme="title"]) .recommend,:global([data-career-theme="title"]) .selectionAction{background:#e6c66b08;border-color:#e6c66b99}

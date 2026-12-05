@@ -185,7 +185,7 @@ export default function MatchScreen() {
       </div>
     </li>
   );
-  return <main className={styles.screen}>
+  return <main data-career-theme={game?.playoffTheme ? "title" : undefined} className={`${styles.screen} ${game?.playoffTheme ? styles.titleTheme : ""}`}>
     <header className={styles.scoreboard}>
       <p className={`${styles.kicker} ${styles.competition}`}>{match.stage ? `${match.stage === 'final' ? 'FINAL' : 'SEMIFINAL'} · CANCHA NEUTRAL` : `LIGA DE CARRERA · JORNADA ${match.round}`}</p>
       <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>

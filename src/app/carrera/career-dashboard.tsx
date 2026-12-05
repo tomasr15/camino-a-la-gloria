@@ -14,6 +14,7 @@ import StylePicker from './juegos/style-picker';
 import ClubCrest from './club-crest';
 import CareerCalendar from './career-calendar';
 import PlayoffBracket from './playoff-bracket';
+import ChampionCelebration from './champion-celebration';
 import { calendarDateLabel, fixtureDate } from '@/lib/career-calendar';
 
 function ClubMark({ club }: { club?: Club }) {
@@ -167,7 +168,8 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   </>;
   const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>{f.stage === 'final' ? 'F' : f.stage ? 'SF' : `J${f.round}`}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.neutral ? 'Cancha neutral' : f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
-  return <main className={`${styles.dashboard} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+  return <main data-career-theme={game?.playoffTheme ? "title" : undefined} className={`${styles.dashboard} ${game?.playoffTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+    {game?.playoffs?.celebrationPending && <ChampionCelebration club={club} season={game.season} disabled={disabled} message={message} onContinue={()=>void act({type:"celebrate",season:game.season})}/>}
     <div className={styles.content}><header className={styles.header}><div className={styles.manager}><ClubMark club={club}/><div><p className={styles.kicker}>CAMINO A LA GLORIA</p><strong>{managerName}</strong><p>{club?.name ?? 'Tu próxima oportunidad'}</p></div></div><div className={styles.summary}>{game && <><span>Temporada <b>{game.season}</b></span><span>Reputación <b>{game.reputation}</b></span><span>Posición <b>{overview?.standing?.rank ?? '—'}°</b></span></>}<button className="text-button" disabled={busy} onClick={() => { void onSignOut().catch(() => setMessage("No pudimos cerrar la sesión. Volvé a intentar.")); }}>Cerrar sesión</button></div></header>
     <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<button onClick={refresh} disabled={busy || pending !== null}>Actualizar ↻</button></nav>
     <div role="status" aria-live="polite" className={styles.feedback}>{statusMessage}{pending && !busy && <button className="button secondary" onClick={() => void act()}>Reintentar acción</button>}</div>
