@@ -138,7 +138,25 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
       </div>
     </main>;
   }
-  const standings = () => <div className={styles.tableWrap}><table><caption className={styles.srOnly}>Clasificación de la temporada</caption><thead><tr><th scope="col">Pos.</th><th scope="col">Club</th><th scope="col">PJ</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead><tbody>{(game?.table)?.map(row => <tr key={row.clubId} className={row.clubId === game?.clubId ? styles.own : ''}><td>{row.rank}</td><th scope="row">{name(row.clubId)}{row.clubId === game?.clubId && <span className={styles.srOnly}> · Tu equipo</span>}</th><td>{row.played}</td><td>{row.for - row.against}</td><td><strong>{row.points}</strong></td></tr>)}</tbody></table></div>;
+  const standings = () => <>
+    <div className={styles.tableWrap}>
+      <table>
+        <caption className={styles.srOnly}>Clasificación de la temporada</caption>
+        <thead><tr><th scope="col">Pos.</th><th scope="col">Club</th><th scope="col">PJ</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead>
+        <tbody>{game?.table.map(row => (
+          <tr key={row.clubId} className={[row.rank <= 4 ? styles.cupZone : '', row.clubId === game.clubId ? styles.own : ''].filter(Boolean).join(' ')}>
+            <td>{row.rank}</td>
+            <th scope="row"><span className={styles.standingClub}>
+              <ClubCrest club={clubById(row.clubId)} className={styles.standingCrest}/>
+              <span>{name(row.clubId)}{row.clubId === game.clubId && <span className={styles.srOnly}> · Tu equipo</span>}</span>
+            </span></th>
+            <td>{row.played}</td><td>{row.for - row.against}</td><td><strong>{row.points}</strong></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+    <p className={styles.cupLegend}><span aria-hidden="true"/>Zona de clasificación a la copa</p>
+  </>;
   const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>J{f.round}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
   return <main className={`${styles.dashboard} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>

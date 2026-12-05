@@ -154,3 +154,65 @@
 }
 /* Official crest: no shield shape or fill, the image keeps its own outline. */
 .clubMark[data-crest]{background:none;clip-path:none}.clubMark img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0006)}
+.standingClub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.standingCrest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  font-size: 11px;
+}
+.standingCrest img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.tableWrap .own {
+  color: var(--lime);
+  background: transparent;
+  box-shadow: none;
+}
+.tableWrap .cupZone {
+  background: rgb(20 55 100 / 45%);
+}
+.cupZone > td:first-child {
+  box-shadow: inset 3px 0 #65c7f7;
+}
+.card .cupLegend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 12px 0 0;
+  color: #8bcff5;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cupLegend > span {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  background: rgb(20 55 100 / 75%);
+  border-left: 3px solid #65c7f7;
+}
+.tableCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tableCard .tableWrap {
+  min-height: 0;
+  overflow: auto;
+}
+.singleScreen .card .cupLegend {
+  font-size: 11px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
