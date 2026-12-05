@@ -71,7 +71,7 @@ export default function MatchFlow({ game, clubs, disabled, send, hold = false, o
       <p>{resolved.result.title}{resolved.result.detail ? ` · ${resolved.result.detail}` : ''}</p>
       <button className="button" disabled={disabled} onClick={() => setResolved(null)} autoFocus>Seguir el partido ▸</button>
     </> : undefined}>
-    {resolved.kind === 'dt'
+    {resolved.kind === 'dt' && confirmed
       ? <div className={j.intro}><div><h3>{resolved.name}: {resolved.result.score}/100</h3><p>{resolved.result.title}.</p><p>Esto ajusta la probabilidad de las ocasiones que quedan.</p></div></div>
       : confirmed && typeof confirmed.goal === 'boolean'
         ? <Outcome ctx={resolved.ctx} kind={resolved.kind === 'defense' ? 'defense' : 'attack'} goal={confirmed.goal} direction={(resolved.result.direction ?? 'center') as Direction} precision={resolved.result.precision ?? resolved.result.score} onFinished={finished} />

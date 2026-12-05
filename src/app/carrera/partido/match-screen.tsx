@@ -136,7 +136,15 @@ export default function MatchScreen() {
       if (error instanceof GameRequestError && error.status === 409) {
         try {
           const current = await readGame(getSupabase()!);
-          if (mounted.current) { setSnapshot(current); setPending(null); setMessage('La partida se actualizó con su estado guardado.'); }
+          if (mounted.current) {
+            const command = decision.command;
+            const sameEvent = 'eventId' in command && current.game?.match?.pendingEvent?.id === command.eventId;
+            activeMatch.current = current.game?.phase === 'playing' && current.game.match
+              ? { fixtureId: current.game.match.id, season: current.game.season } : null;
+            setSnapshot(current);
+            setPending(sameEvent ? { ...decision, requestId: crypto.randomUUID(), expectedVersion: current.version } : null);
+            setMessage(sameEvent ? 'La partida cambió. Reintentá la jugada con el estado actualizado.' : 'La partida se actualizó con su estado guardado.');
+          }
         } catch {
           if (mounted.current) { setPending(decision); setMessage('No pudimos recuperar la partida. Reintentá la jugada.'); }
         }
@@ -148,8 +156,8 @@ export default function MatchScreen() {
   }
 
   function teamStats(teamId: string | undefined, teamName: string | undefined) {
-    const teamEvents = events.filter(event => event.clubId === teamId);
-    const shots = teamEvents.length + (chanceReached && pendingEvent?.clubId === teamId ? 1 : 0);
+    const teamEvents = events.filter(event => event.clubId === teamId && event.kind !== 'dt');
+    const shots = teamEvents.length + (chanceReached && pendingEvent?.kind !== 'dt' && pendingEvent?.clubId === teamId ? 1 : 0);
     const scored = teamEvents.filter(event => event.goal).length;
     const possession = match && game ? simulatedPossession(game.season, match.id, match.home, events) : { home: 50, away: 50 };
     const share = preparing ? 50 : teamId === match?.home ? possession.home : possession.away;
@@ -172,8 +180,8 @@ export default function MatchScreen() {
     <li key={event.id} className={event.goal ? styles.goal : undefined}>
       <time>{event.minute}′</time>
       <div className={event.clubId === match.home ? styles.homeEvent : styles.awayEvent}>
-        <span aria-hidden="true">{event.goal ? '⚽︎' : '◎'}</span>
-        <div><strong>{playerName(event.playerId)}</strong><p>{event.goal ? '¡Gol!' : 'Ocasión fallada'}</p></div>
+        <span aria-hidden="true">{event.kind === 'dt' ? '🧠' : event.goal ? '⚽︎' : '◎'}</span>
+        <div><strong>{event.kind === 'dt' ? 'Decisión del DT' : playerName(event.playerId)}</strong><p>{event.kind === 'dt' ? 'Entretiempo' : event.goal ? '¡Gol!' : 'Ocasión fallada'}</p></div>
       </div>
     </li>
   );
