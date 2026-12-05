@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react';
 import type { View } from '../../../supabase/functions/_shared/game/handler';
 import type { Club, Command } from '../../../supabase/functions/_shared/game/model';
-import { DRILL_PASS, PREP_GAMES, TRAINED_PER_ROUND, TRAINING_DRILLS } from '../../../supabase/functions/_shared/game/minigames';
+import { DRILL_PASS, PREP_GAMES, TRAINED_PER_ROUND, TRAINING_DRILLS, protectedKeeper } from '../../../supabase/functions/_shared/game/minigames';
 import type { MiniResult } from './juegos/core';
 import { buildCtx } from './juegos/people';
 import { GAMES } from './juegos/registry';
@@ -52,6 +52,7 @@ export default function Previa({ game, clubs, disabled, send }: { game: View; cl
 
     <h3 className={styles.previaTitle}>Entrenamiento · {count}/{TRAINED_PER_ROUND} jugadores</h3>
     <p className="fine">Cada jugador hace {TRAINING_DRILLS.length} ejercicios. Si falla 3 se lesiona y se pierde la fecha; si falla 1 o ninguno llega en forma.</p>
+    <p className="fine">El último arquero disponible queda reservado para el partido y no puede entrenar esta fecha.</p>
     {trainee && traineePlayer && <Overlay title={`Entrenamiento · ${traineePlayer.name}`} subtitle={drill ? `Ejercicio ${scores.length + 1} de ${TRAINING_DRILLS.length}` : 'Resultado'}
       footer={drill ? undefined : <>
         <p>{trained[trainee] ? `${traineePlayer.name}: ${STATUS[trained[trainee]]}.` : 'Guardando el entrenamiento…'}</p>
@@ -62,7 +63,7 @@ export default function Previa({ game, clubs, disabled, send }: { game: View; cl
     </Overlay>}
     <div className={styles.trainList}>{club.players.map(p => {
       const st = trained[p.id];
-      return <button key={p.id} className={`${styles.trainee} ${st ? styles['st_' + st] : ''}`} disabled={disabled || !!st || count >= TRAINED_PER_ROUND || game.phase !== 'ready'} onClick={() => { setTrainee(p.id); setScores([]); }}>
+      return <button key={p.id} className={`${styles.trainee} ${st ? styles['st_' + st] : ''}`} disabled={disabled || !!st || protectedKeeper(club, trained, p.id) || count >= TRAINED_PER_ROUND || game.phase !== 'ready'} onClick={() => { setTrainee(p.id); setScores([]); }}>
         <b>{POS[p.position]}</b><span>{p.name}<small>{st ? STATUS[st] : `ATA ${p.attack} · DEF ${p.defense}${p.position === 'GK' ? ` · ARQ ${p.saves}` : ''}`}</small></span>
       </button>;
     })}</div>

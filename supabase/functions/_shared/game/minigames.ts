@@ -1,6 +1,18 @@
 // Minijuegos del modo carrera. El servidor asigna uno a cada ocasión controlable;
 // el cliente solo decide cómo se juega y devuelve dirección/precisión o calidad.
 import { clamp } from "./model.ts";
+import type { Club } from "./model.ts";
+
+export function emergencyKeeper(club: Club, training: Record<string, string>): string | null {
+  const keepers = club.players.filter(player => player.position === "GK");
+  if (!keepers.length || keepers.some(player => training[player.id] !== "injured")) return null;
+  return [...keepers].sort((a, b) => b.saves - a.saves || a.id.localeCompare(b.id))[0].id;
+}
+
+export function protectedKeeper(club: Club, training: Record<string, string>, playerId: string): boolean {
+  const available = club.players.filter(player => player.position === "GK" && training[player.id] !== "injured");
+  return available.length === 1 && available[0].id === playerId;
+}
 
 /** Ocasiones de ataque: terminan en un remate (dirección + precisión). */
 export const ATTACK_GAMES = [

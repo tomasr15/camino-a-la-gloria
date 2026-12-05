@@ -4,7 +4,7 @@ import { clubs, cpuSelection, dataset, getClub, lineupPlayers } from "./data.ts"
 import { confidence, offers, reputationDelta, schedule, seasonBonus, table } from "./competition.ts";
 import { random } from "./random.ts";
 import { decide, defend, resolve, resolveAutomatically, simulateMatch } from "./simulation.ts";
-import { MAX_BONUS, PREP_GAMES, TRAINED_PER_ROUND, isClassic, managerStats, qualityBonus, trainingOutcome } from "./minigames.ts";
+import { MAX_BONUS, PREP_GAMES, TRAINED_PER_ROUND, emergencyKeeper, protectedKeeper, isClassic, managerStats, qualityBonus, trainingOutcome } from "./minigames.ts";
 
 function assertSupportedVersion(state: GameState): void {
   if (state.engineVersion !== ENGINE_VERSION || state.datasetCode !== DATASET_CODE) throw new GameError("UNSUPPORTED_GAME_VERSION");
@@ -40,7 +40,9 @@ function finishRound(state: GameState): void {
 }
 function currentTraining(state: GameState): Record<string, "fit" | "normal" | "injured"> {
   const t = state.training;
-  return t && t.season === state.season && t.round === state.round ? t.players : {};
+  const players = t && t.season === state.season && t.round === state.round ? t.players : {};
+  const emergency = emergencyKeeper(getClub(state.clubId), players);
+  return emergency ? { ...players, [emergency]: "normal" as const } : players;
 }
 function currentPreparation(state: GameState) {
   const p = state.preparation;
@@ -66,6 +68,7 @@ export function transition(previous: GameState, command: Exclude<Command, { type
     if (!player) throw new GameError("UNKNOWN_PLAYER", 400);
     if (command.scores.length !== 5 || command.scores.some(s => !Number.isFinite(s) || s < 0 || s > 100)) throw new GameError("INVALID_TRAINING", 400);
     const current = currentTraining(state);
+    if (protectedKeeper(getClub(state.clubId), current, player.id)) throw new GameError("LAST_AVAILABLE_KEEPER", 400);
     if (current[player.id]) throw new GameError("ALREADY_TRAINED");
     if (Object.keys(current).length >= TRAINED_PER_ROUND) throw new GameError("TRAINING_LIMIT");
     state.training = { season: state.season, round: state.round, players: { ...current, [player.id]: trainingOutcome(command.scores) } };
