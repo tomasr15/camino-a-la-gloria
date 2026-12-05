@@ -209,8 +209,8 @@
   min-height: 0;
 }
 .tableCard .tableWrap {
-  min-height: 0;
-  overflow: auto;
+  flex-shrink: 0;
+  overflow: visible;
 }
 .singleScreen .card .cupLegend {
   font-size: 10px;
@@ -318,4 +318,51 @@
   .standingsPanel > p:last-child { font-size: 9px; line-height: 1.2; margin-top: 4px; }
   .standingsPanel .cupLegend { font-size: 9px; margin-top: 4px; }
   .standingsScreen .footer { font-size: 10px; line-height: 1.2; }
+}
+/* Compact standings preview belongs only to the Central card. */
+.tableCard .standingCrest,
+.tableCard .standingCrest img {
+  width: 24px;
+  height: 24px;
+}
+.tableCard .standingCrest { flex-basis: 24px; }
+.tableCard .standingClub { gap: 6px; line-height: 1.2; }
+.tableCard .tableWrap tbody th,
+.tableCard .tableWrap tbody td {
+  height: 30px;
+  padding: 3px 4px;
+}
+.tableCard .tableWrap thead th { padding: 2px 4px; }
+.tableCard .tableWrap th:first-child,
+.tableCard .tableWrap td:first-child { width: 28px; padding-inline: 2px; }
+.tableCard .tableWrap th:nth-child(2) { padding-left: 2px; }
+.tableCard .tableWrap th:nth-child(n + 3),
+.tableCard .tableWrap td:nth-child(n + 3) { width: 34px; }
+.tableCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.tableCard .tableCardFooter .cupLegend {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+  gap: 4px;
+}
+.tableCardFooter .more {
+  padding: 0;
+  font-size: 11px;
+  white-space: nowrap;
+  text-align: right;
+}
+@media (max-width: 360px) {
+  .tableCard .standingClub { font-size: 12px; line-height: 13px; }
+  .tableCard .tableWrap th:nth-child(n + 3),
+  .tableCard .tableWrap td:nth-child(n + 3) { width: 27px; }
+  .tableCard .tableCardFooter .cupLegend { font-size: 8px; }
+  .tableCardFooter .more { font-size: 10px; }
 }
