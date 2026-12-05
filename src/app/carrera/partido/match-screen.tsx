@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Command, Selection } from '../../../../supabase/functions/_shared/game/model';
 import { readDraft, validSelection } from '@/lib/lineup-draft';
-import { GameRequestError, readSettledGame, sendDecision, simulatedPossession, type Decision, type GameSnapshot } from '@/lib/career-game';
+import { GameRequestError, readGame, readSettledGame, sendDecision, simulatedPossession, type Decision, type GameSnapshot } from '@/lib/career-game';
 import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import MatchFlow from '../match-flow';
@@ -133,8 +133,16 @@ export default function MatchScreen() {
       setSnapshot({ ...snapshot, ...receipt }); setPending(null);
     } catch (error) {
       if (!mounted.current) return;
-      const rejected = error instanceof GameRequestError && error.status !== undefined && error.status >= 400 && error.status < 500;
-      setPending(rejected ? null : decision);
+      if (error instanceof GameRequestError && error.status === 409) {
+        try {
+          const current = await readGame(getSupabase()!);
+          if (mounted.current) { setSnapshot(current); setPending(null); setMessage('La partida se actualizó con su estado guardado.'); }
+        } catch {
+          if (mounted.current) { setPending(decision); setMessage('No pudimos recuperar la partida. Reintentá la jugada.'); }
+        }
+        return;
+      }
+      setPending(decision);
       setMessage(error instanceof GameRequestError ? withReference(error.message, error.reference) : 'No pudimos confirmar la jugada. Reintentá para recuperar su resultado.');
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }

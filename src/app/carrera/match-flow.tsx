@@ -38,12 +38,13 @@ export function eventContext(game: View, clubs: Club[], match: Match, event: Pen
  * `onActiveChange` avisa cuándo hay un minijuego o un desenlace en pantalla para pausar el reloj.
  */
 export default function MatchFlow({ game, clubs, disabled, send, hold = false, onActiveChange, inline = false, className }: { game: View; clubs: Club[]; disabled: boolean; send: (command: Command) => Promise<void>; hold?: boolean; onActiveChange?: (active: boolean) => void; inline?: boolean; className?: string }) {
-  const [resolved, setResolved] = useState<Resolved | null>(null);
+  const [result, setResolved] = useState<Resolved | null>(null);
   const [animDone, setAnimDone] = useState(false);
   const match = game.match;
   // Un motor viejo (sin reiniciar functions:serve) no manda el tipo: se toma como remate.
   const raw = match?.pendingEvent ?? null;
   const event = raw ? { ...raw, kind: raw.kind ?? 'attack' as const } : null;
+  const resolved = result && (event?.id === result.id || [...(game.match?.events ?? []), ...(game.lastMatch?.events ?? [])].some(item => item.id === result.id)) ? result : null;
   const name = (id: string) => clubs.find(c => c.id === id)?.name ?? 'Club';
   const shown = match ?? game.lastMatch;
   const onResult = useCallback((r: MiniResult, ev: Pending, ctx: MiniCtx) => {
@@ -66,7 +67,7 @@ export default function MatchFlow({ game, clubs, disabled, send, hold = false, o
   const label = resolved ? `${KIND_LABEL[resolved.kind]} · ${resolved.name}` : event ? `${KIND_LABEL[event.kind]} · ${event.minute}′` : 'PARTIDO';
   // Dentro de la pantalla del partido la cronología ya está a la vista: no se repite.
   const timeline = !inline && match && <ol className={styles.timeline} aria-label="Jugadas del partido">{match.events.filter(e => e.goal || e.kind).map(e => <li key={e.id} className={e.goal ? (e.clubId === game.clubId ? styles.tlGoal : styles.tlAgainst) : undefined}>{e.minute}′ {e.kind === 'dt' ? '🧠' : e.goal ? '⚽' : e.kind === 'defense' ? '🧤' : '·'}</li>)}</ol>;
-  if (resolved) return <Overlay inline={inline} className={className} title={scoreLine} subtitle={label} footer={(resolved.kind === 'dt' || animDone) ? <>
+  if (resolved) return <Overlay inline={inline} className={className} title={scoreLine} subtitle={label} footer={(confirmed && (resolved.kind === 'dt' || animDone)) ? <>
       <p>{resolved.result.title}{resolved.result.detail ? ` · ${resolved.result.detail}` : ''}</p>
       <button className="button" disabled={disabled} onClick={() => setResolved(null)} autoFocus>Seguir el partido ▸</button>
     </> : undefined}>
