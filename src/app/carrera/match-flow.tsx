@@ -64,7 +64,7 @@ export default function MatchFlow({ game, clubs, disabled, send, hold = false, o
   if (!shown || (!event && !resolved) || (!resolved && hold)) return null;
   const confirmed = resolved ? [...(game.match?.events ?? []), ...(game.lastMatch?.events ?? [])].find(e => e.id === resolved.id) : undefined;
   const scoreLine = `${name(shown.home)} ${shown.homeGoals} — ${shown.awayGoals} ${name(shown.away)}`;
-  const label = resolved ? `${KIND_LABEL[resolved.kind]} · ${resolved.name}` : event ? `${KIND_LABEL[event.kind]} · ${event.minute}′` : 'PARTIDO';
+  const label = shown.shootout ? `TANDA DE PENALES · ${name(shown.home)} ${shown.shootout.home} — ${shown.shootout.away} ${name(shown.away)}` : resolved ? `${KIND_LABEL[resolved.kind]} · ${resolved.name}` : event ? `${KIND_LABEL[event.kind]} · ${event.minute}′` : 'PARTIDO';
   // Dentro de la pantalla del partido la cronología ya está a la vista: no se repite.
   const timeline = !inline && match && <ol className={styles.timeline} aria-label="Jugadas del partido">{match.events.filter(e => e.goal || e.kind).map(e => <li key={e.id} className={e.goal ? (e.clubId === game.clubId ? styles.tlGoal : styles.tlAgainst) : undefined}>{e.minute}′ {e.kind === 'dt' ? '🧠' : e.goal ? '⚽' : e.kind === 'defense' ? '🧤' : '·'}</li>)}</ol>;
   if (resolved) return <Overlay inline={inline} className={className} title={scoreLine} subtitle={label} footer={(confirmed && (resolved.kind === 'dt' || animDone)) ? <>
@@ -84,7 +84,7 @@ export default function MatchFlow({ game, clubs, disabled, send, hold = false, o
     </>}>
     <Stage key={event!.id} group={event!.kind === 'dt' ? 'dt' : event!.kind} id={event!.minigame ?? (event!.kind === 'attack' ? 'timing' : event!.kind === 'defense' ? 'atajar-penal' : 'charla')}
       ctx={eventContext(game, clubs, match!, event!)} player={playerFor(game, clubs, match!, event!)}
-      kicker={`${event!.minute}′ · ${event!.kind === 'attack' ? 'Remata ' + (clubs.flatMap(c => c.players).find(p => p.id === event!.playerId)?.name ?? '') : event!.kind === 'defense' ? 'Ataca ' + name(event!.clubId) : 'Entretiempo'}`}
+      kicker={`${shown.shootout ? 'Penal ' + ((shown.shootout.attempts.length / 2 | 0) + 1) : event!.minute + '′'} · ${event!.kind === 'attack' ? 'Remata ' + (clubs.flatMap(c => c.players).find(p => p.id === event!.playerId)?.name ?? '') : event!.kind === 'defense' ? 'Ataca ' + name(event!.clubId) : 'Entretiempo'}`}
       onResult={r => onResult(r, event!, eventContext(game, clubs, match!, event!))} />
   </Overlay>;
 }

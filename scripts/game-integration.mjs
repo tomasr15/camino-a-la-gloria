@@ -89,6 +89,19 @@ for (let round = 2; round <= 14; round++) {
   assert.equal(current.game.lastMatch.id, own.id);
   assert.deepEqual([current.game.lastMatch.homeGoals, current.game.lastMatch.awayGoals], [own.homeGoals, own.awayGoals]);
 }
+while (current.game.phase !== 'finished') {
+  const round=current.game.round;
+  for (const command of [{...raceCommand,round},{type:'auto',season:1,round}]) {
+    const response=await call('game',a.token,{requestId:randomUUID(),expectedVersion:current.version,command});
+    assert.equal(response.status,200,JSON.stringify(response.body));current=response.body;
+  }
+}
+assert.equal(current.game.playoffs.results.length,3);
+assert.ok(current.game.playoffs.champion);
+if(current.game.playoffs.celebrationPending) {
+  const response=await call('game',a.token,{requestId:randomUUID(),expectedVersion:current.version,command:{type:'celebrate',season:1}});
+  assert.equal(response.status,200,JSON.stringify(response.body));current=response.body;
+}
 assert.equal(current.game.phase, 'finished');
 assert.equal(current.game.results.length, 56);
 assert.equal(current.game.table.reduce((n, row) => n + row.played, 0), 112);
@@ -103,4 +116,4 @@ const direct = await b.client.from('careers').select('reputation');
 assert.ifError(direct.error);
 assert.equal(direct.data.length, 1);
 assert.equal(direct.data[0].reputation, 0);
-console.log('PASS: local game API initialization, replay, isolation, 14 rounds, 56 fixtures, season advance and concurrent version check.');
+console.log('PASS: local game API initialization, replay, isolation, 14 rounds, 56 league fixtures, playoffs, season advance and concurrent version check.');

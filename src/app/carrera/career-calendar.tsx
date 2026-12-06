@@ -116,7 +116,7 @@ export default function CareerCalendar({ game, clubs }: { game: NonNullable<Game
                   data-outcome={outcome ?? undefined}
                   aria-label={`Ver encuentro: ${name(fixture.home)} contra ${name(fixture.away)}, jornada ${fixture.round}${fixture.result ? `, resultado final ${fixture.result.homeGoals} a ${fixture.result.awayGoals}` : ', por jugar'}`}
                   aria-controls={detailsId} aria-pressed={selectedFixtureId === fixture.id} onClick={() => selectFixture(fixture)}>
-                  <span className={styles.matchMeta}>J{fixture.round} <span>· {home ? 'L' : 'V'}</span></span>
+                  <span className={styles.matchMeta}>{fixture.stage === 'final' ? 'Final' : fixture.stage ? 'Semi' : `J${fixture.round}`} <span>· {fixture.neutral ? 'N' : home ? 'L' : 'V'}</span></span>
                   <span className={styles.opponent}><ClubCrest club={club(opponent)} className={styles.cellCrest}/></span>
                   {fixture.result && <span className={styles.cellScore} aria-label={`${outcome ? outcomeLabels[outcome] : 'Resultado final'}: ${ownGoals} a ${rivalGoals}`} title={`${outcome ? outcomeLabels[outcome] : 'Resultado final'} · los goles de tu equipo van primero`}><span>{ownGoals}</span><span className={styles.scoreDivider} aria-hidden="true">–</span><span>{rivalGoals}</span></span>}
                 </button>;
@@ -124,7 +124,7 @@ export default function CareerCalendar({ game, clubs }: { game: NonNullable<Game
             </td>)}
           </tr>)}</tbody>
         </table>
-        <footer className={styles.legend}><span><i className={styles.winDot}/>Victoria</span><span><i className={styles.drawDot}/>Empate</span><span><i className={styles.lossDot}/>Derrota</span><span>L · Local</span><span>V · Visitante</span></footer>
+        <footer className={styles.legend}><span><i className={styles.winDot}/>Victoria</span><span><i className={styles.drawDot}/>Empate</span><span><i className={styles.lossDot}/>Derrota</span><span>L · Local</span><span>V · Visitante</span>{game.playoffs && <span>N · Neutral</span>}</footer>
       </div>
 
       <button type="button" className={styles.detailToggle} onClick={revealDetails} aria-controls={detailsId}>Detalle del encuentro <span aria-hidden="true">↗</span></button>
@@ -136,11 +136,12 @@ export default function CareerCalendar({ game, clubs }: { game: NonNullable<Game
         {selected ? <>
           <span className={`${styles.status} ${selected.result ? styles.finished : ''}`}>{selected.result ? 'Finalizado' : selected.id === upcoming?.id ? 'Próximo encuentro' : 'Por jugar'}</span>
           <div className={styles.scoreboard}>
-            <div className={styles.contender}><span className={styles.homeAway}>LOCAL</span><ClubCrest club={club(selected.home)} className={styles.detailCrest}/><h3>{name(selected.home)}</h3></div>
+            <div className={styles.contender}><span className={styles.homeAway}>{selected.neutral ? 'NEUTRAL' : 'LOCAL'}</span><ClubCrest club={club(selected.home)} className={styles.detailCrest}/><h3>{name(selected.home)}</h3></div>
             <strong className={styles.result} aria-label={selected.result ? `Resultado final: ${selected.result.homeGoals} a ${selected.result.awayGoals}` : 'Partido pendiente'}>{selected.result ? `${selected.result.homeGoals} — ${selected.result.awayGoals}` : 'VS'}</strong>
-            <div className={styles.contender}><span className={styles.homeAway}>VISITANTE</span><ClubCrest club={club(selected.away)} className={styles.detailCrest}/><h3>{name(selected.away)}</h3></div>
+            <div className={styles.contender}><span className={styles.homeAway}>{selected.neutral ? 'NEUTRAL' : 'VISITANTE'}</span><ClubCrest club={club(selected.away)} className={styles.detailCrest}/><h3>{name(selected.away)}</h3></div>
           </div>
-          <dl className={styles.matchFacts}><div><dt>Competencia</dt><dd>Liga de carrera</dd></div><div><dt>Jornada</dt><dd>{selected.round}</dd></div><div><dt>Tu equipo juega</dt><dd>{selected.home === game.clubId ? 'De local' : 'De visitante'}</dd></div><div><dt>Estado</dt><dd>{selected.result ? 'Resultado final' : 'Por jugar'}</dd></div></dl>
+          <dl className={styles.matchFacts}><div><dt>Competencia</dt><dd>{selected.stage ? 'Playoffs del torneo' : 'Liga de carrera'}</dd></div><div><dt>{selected.stage ? 'Fase' : 'Jornada'}</dt><dd>{selected.stage === 'final' ? 'Final' : selected.stage ? 'Semifinal' : selected.round}</dd></div><div><dt>Tu equipo juega</dt><dd>{selected.neutral ? 'En cancha neutral' : selected.home === game.clubId ? 'De local' : 'De visitante'}</dd></div><div><dt>Estado</dt><dd>{selected.result ? 'Resultado final' : 'Por jugar'}</dd></div></dl>
+          {selected.result && 'homePenalties' in selected.result && selected.result.homePenalties !== undefined && <p>Penales: {selected.result.homePenalties} — {selected.result.awayPenalties}</p>}
           <p className={styles.detailHint}>{selected.result ? 'Marcador final del encuentro disputado.' : 'El resultado aparecerá cuando se dispute el encuentro.'}</p>
         </> : <div className={styles.emptyDay}><span aria-hidden="true">—</span><h3>Sin partido</h3><p>No hay encuentros de tu equipo en esta fecha. Elegí un partido del calendario para ver su detalle.</p></div>}
       </aside>

@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import MatchFlow from '../match-flow';
 import MatchNarrative from '../match-narrative';
+import { CareerLoading, useCareerTheme } from '../career-theme';
 import ClubCrest from '../club-crest';
 import styles from './match-screen.module.css';
 
@@ -17,6 +18,7 @@ type Event = NonNullable<NonNullable<GameSnapshot['game']>['match']>['events'][n
 const TICK_MS = 110;
 
 export default function MatchScreen() {
+  const { confirmTheme, theme } = useCareerTheme();
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
@@ -34,6 +36,9 @@ export default function MatchScreen() {
   const preparing = Boolean(preparation && game?.phase === 'ready' && game.season === preparation.season && game.round === preparation.round);
   const fixture = preparing ? game?.calendar.find(item => item.round === game.round && (item.home === game.clubId || item.away === game.clubId)) : null;
   const match = fixture ? { ...fixture, events: [], homeGoals: 0, awayGoals: 0 } : game?.match ?? game?.lastMatch;
+  // Presentation follows the fixture being watched, even if the server already
+  // committed its result and eliminated the manager before the visible clock ends.
+  const titleMatch = Boolean(match?.stage);
   const home = snapshot?.clubs.find(club => club.id === match?.home);
   const away = snapshot?.clubs.find(club => club.id === match?.away);
   const playerName = useCallback((id: string) => snapshot?.clubs.flatMap(club => club.players).find(player => player.id === id)?.name ?? 'Jugador', [snapshot]);
@@ -41,7 +46,7 @@ export default function MatchScreen() {
   const minute = clock ?? 0;
   const target = preparing ? 0 : game?.phase === 'playing' ? pendingEvent?.minute ?? 90 : 90;
   const chanceReached = Boolean(pendingEvent && minute >= pendingEvent.minute);
-  const events: Event[] = (match?.events ?? []).filter(event => event.minute <= minute);
+  const events: Event[] = (match?.events ?? []).filter(event => event.minute <= minute && !event.penalty);
   const goals = { home: events.filter(event => event.goal && event.clubId === match?.home).length, away: events.filter(event => event.goal && event.clubId === match?.away).length };
   const isFinal = Boolean(!preparing && game && game.phase !== 'playing' && game.lastMatch) && minute >= 90;
 
@@ -62,14 +67,17 @@ export default function MatchScreen() {
       if (!mounted.current) return;
       const params = new URLSearchParams(window.location.search);
       const loadedGame = data.game;
+      let visibleStage = loadedGame?.match?.stage ?? loadedGame?.lastMatch?.stage;
       const club = data.clubs.find(item => item.id === loadedGame?.clubId);
       if (params.get('preparar') === '1' && loadedGame?.phase === 'ready' && club &&
           loadedGame.season === Number(params.get('temporada')) && loadedGame.round === Number(params.get('jornada'))) {
         const selection = readDraft(params.get('borrador') ?? '', club);
         if (validSelection(club, selection)) {
+          visibleStage = loadedGame.calendar.find(f=>f.round===loadedGame.round && (f.home===loadedGame.clubId || f.away===loadedGame.clubId))?.stage;
           setPreparation({ selection, automatic: params.get('modo') === 'auto', season: loadedGame.season, round: loadedGame.round });
         }
       }
+      confirmTheme(Boolean(visibleStage));
       setSnapshot(data);
       // Al volver a un partido en curso el reloj retoma desde la última jugada; uno terminado se muestra completo.
       setClock(loadedGame?.phase === 'playing' ? loadedGame.match?.events.at(-1)?.minute ?? 0 : 90);
@@ -82,7 +90,7 @@ export default function MatchScreen() {
       // Let Strict Mode replay cancel cleanup; a real route exit completes auto.
       exitTimer.current = setTimeout(finishOnExit, 0);
     };
-  }, []);
+  }, [confirmTheme]);
 
   async function startMatch() {
     if (!snapshot || !game || !preparation || lock.current) return;
@@ -106,6 +114,7 @@ export default function MatchScreen() {
         receipt = await sendDecision(getSupabase()!, decision);
       }
       if (!mounted.current) return;
+      confirmTheme(Boolean((receipt.game?.match ?? receipt.game?.lastMatch)?.stage));
       setSnapshot({ ...snapshot, ...receipt });
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setStartRetry(null);
@@ -130,6 +139,7 @@ export default function MatchScreen() {
       const receipt = await sendDecision(getSupabase()!, decision);
       if (!mounted.current) return;
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
+      confirmTheme(Boolean((receipt.game?.match ?? receipt.game?.lastMatch)?.stage));
       setSnapshot({ ...snapshot, ...receipt }); setPending(null);
     } catch (error) {
       if (!mounted.current) return;
@@ -141,6 +151,7 @@ export default function MatchScreen() {
             const sameEvent = 'eventId' in command && current.game?.match?.pendingEvent?.id === command.eventId;
             activeMatch.current = current.game?.phase === 'playing' && current.game.match
               ? { fixtureId: current.game.match.id, season: current.game.season } : null;
+            confirmTheme(Boolean((current.game?.match ?? current.game?.lastMatch)?.stage));
             setSnapshot(current);
             setPending(sameEvent ? { ...decision, requestId: crypto.randomUUID(), expectedVersion: current.version } : null);
             setMessage(sameEvent ? 'La partida cambió. Reintentá la jugada con el estado actualizado.' : 'La partida se actualizó con su estado guardado.');
@@ -169,8 +180,8 @@ export default function MatchScreen() {
     </section>;
   }
 
-  if (busy && !snapshot) return <main className={styles.screen}><p role="status">Cargando partido…</p></main>;
-  if (!match) return <main className={styles.screen}><section className={styles.empty}><p className={styles.kicker}>MODO CARRERA</p><h1>{message || 'No hay un partido en curso.'}</h1><Link className="button" href="/carrera">Volver a Carrera</Link></section></main>;
+  if (busy && !snapshot) return <CareerLoading/>;
+  if (!match) return <main className={`${styles.screen} ${theme === 'title' ? styles.titleTheme : ''}`}><section className={styles.empty}><p className={styles.kicker}>MODO CARRERA</p><h1>{message || 'No hay un partido en curso.'}</h1><Link className="button" href="/carrera">Volver a Carrera</Link></section></main>;
 
   const displayEvents = [...events].sort((a, b) => a.minute - b.minute);
   const milestone = (at: number, label: string) => (
@@ -185,13 +196,14 @@ export default function MatchScreen() {
       </div>
     </li>
   );
-  return <main className={styles.screen}>
+  return <main data-career-theme={titleMatch ? "title" : undefined} className={`${styles.screen} ${titleMatch ? styles.titleTheme : ""}`}>
     <header className={styles.scoreboard}>
-      <p className={`${styles.kicker} ${styles.competition}`}>LIGA DE CARRERA · JORNADA {match.round}</p>
+      <p className={`${styles.kicker} ${styles.competition}`}>{match.stage ? `${match.stage === 'final' ? 'FINAL' : 'SEMIFINAL'} · CANCHA NEUTRAL` : `LIGA DE CARRERA · JORNADA ${match.round}`}</p>
       <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>
-      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : `${minute}′ · ${chanceReached ? 'Ocasión en juego' : 'Encuentro en curso'}`}</span><span className={styles.clockBar} aria-hidden="true"><i style={{ width: `${preparing ? 0 : Math.min(100, minute / 90 * 100)}%` }}/></span></div>
+      <div className={styles.score}><strong>{goals.home}<i>:</i>{goals.away}</strong><span>{preparing ? '00:00 · Por comenzar' : isFinal ? '90:00 · Final' : game?.match?.shootout ? '90:00 · Tanda de penales' : `${minute}′ · ${chanceReached ? 'Ocasión en juego' : 'Encuentro en curso'}`}</span><span className={styles.clockBar} aria-hidden="true"><i style={{ width: `${preparing ? 0 : Math.min(100, minute / 90 * 100)}%` }}/></span></div>
       <div className={`${styles.team} ${styles.away}`}><ClubCrest club={away} className={styles.crest}/><strong>{away?.name ?? 'Visitante'}</strong></div>
     </header>
+    {'shootout' in match && match.shootout && <section className={styles.penalties} aria-label='Tanda de penales' aria-live='polite'><strong>Penales: {home?.name} {match.shootout.home} — {match.shootout.away} {away?.name}</strong><p>{match.shootout.winner ? `Ganador: ${snapshot?.clubs.find(c=>c.id===match.shootout!.winner)?.name}` : 'Cinco por equipo · cierre anticipado y muerte súbita'}</p><ol>{match.shootout.attempts.map((a,i)=><li key={a.id}>{Math.floor(i/2)+1}. {snapshot?.clubs.find(c=>c.id===a.clubId)?.name}: {a.goal ? 'Gol' : 'Fallado'}</li>)}</ol></section>}
     <div className={styles.matchBody}>
       {teamStats(match.home, home?.name)}
       <div className={styles.centerColumn}>

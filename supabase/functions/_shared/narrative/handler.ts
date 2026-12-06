@@ -10,13 +10,14 @@ export interface Session {
   store(input: MatchRequest): NarrativeStore;
 }
 export class HttpError extends Error { constructor(message: string, public status: number) { super(message); } }
-export function contextFromResult(matchId: string, result: { home: string; away: string; homeGoals: number; awayGoals: number }, name: (id: string) => string): NarrativeContext {
+export function contextFromResult(matchId: string, result: { home: string; away: string; homeGoals: number; awayGoals: number; stage?: "semifinal" | "final"; winner?: string; homePenalties?: number; awayPenalties?: number }, name: (id: string) => string): NarrativeContext {
   // Stable theme, chosen on the server. Browser cannot reroll or inject a prompt.
   const hash = Array.from(matchId).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0);
   return parseNarrativeContext({ version: 1, confirmed: true, matchId,
     home: { id: result.home, name: name(result.home), goals: result.homeGoals },
     away: { id: result.away, name: name(result.away), goals: result.awayGoals },
-    humor: { mode: "fictional", theme: HUMOR_THEMES[hash % HUMOR_THEMES.length] } });
+    humor: { mode: "fictional", theme: HUMOR_THEMES[hash % HUMOR_THEMES.length] },
+    ...(result.stage ? { playoff: { stage: result.stage, winner: result.winner, homePenalties: result.homePenalties ?? null, awayPenalties: result.awayPenalties ?? null } } : {}) });
 }
 export function createNarrativeHandler(deps: {
   origins: string[]; authenticate: (token: string) => Promise<Session | null>;

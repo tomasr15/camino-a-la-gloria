@@ -27,6 +27,20 @@ function fixture(conflict = false) {
 }
 
 describe('interrupted match recovery', () => {
+  it('keeps a playoff in progress instead of automatically settling on reload or exit', async () => {
+    const club=clubs[0];
+    const state=transition(initialize(club.id,'resume'),{type:'start',season:1,round:1,formation:'4-4-2',tactic:'balanced',lineup:bestLineup(club,'4-4-2')});
+    state.playoffs={qualified:[club.id],fixtures:[],results:[],champion:null,celebrationPending:false};
+    const commands: unknown[]=[];
+    const client: FunctionsClient={functions:{invoke:async (_name,options)=>{
+      if(options.method!=='GET') commands.push(options.body);
+      return {data:{version:5,game:publicView(state),clubs,isSynthetic:false},error:null};
+    }}};
+    const reloaded=await readSettledGame(client);
+    expect(reloaded.game?.phase).toBe('playing');
+    expect(reloaded.game?.match?.pendingEvent).toEqual(publicView(state).match?.pendingEvent);
+    expect(commands).toHaveLength(0);
+  });
   it('finishes once using auto and preserves confirmed results', async () => {
     const { client, commands } = fixture();
     const completed = await readSettledGame(client);

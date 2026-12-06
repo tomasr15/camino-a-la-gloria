@@ -1,0 +1,7 @@
+.shell{min-height:100dvh;background:#0d0c0a}
+.shell[data-career-theme=title]{background:linear-gradient(110deg,#080808b8,#171108a8),linear-gradient(0deg,#05050488,#08080822),url('/images/playoffs-stadium.jpg') center 58%/cover fixed}
+.shell[data-career-theme=league],.shell[data-career-theme=entry]{background:linear-gradient(90deg,#0b1511bb,#0b151177),linear-gradient(0deg,#0b151188,#0b151133),url('/images/career-stadium.png') center/cover fixed}
+.shell>main[aria-busy=true]{background:transparent}
+.shell[data-career-theme=unknown]>main{background:transparent}
+.loading{min-height:100dvh;display:grid;place-items:center;margin:0;padding:24px;color:var(--muted);font-size:14px}
+@media(max-width:650px){.shell[data-career-theme]{background-attachment:scroll}}
