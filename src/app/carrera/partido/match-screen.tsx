@@ -36,6 +36,9 @@ export default function MatchScreen() {
   const preparing = Boolean(preparation && game?.phase === 'ready' && game.season === preparation.season && game.round === preparation.round);
   const fixture = preparing ? game?.calendar.find(item => item.round === game.round && (item.home === game.clubId || item.away === game.clubId)) : null;
   const match = fixture ? { ...fixture, events: [], homeGoals: 0, awayGoals: 0 } : game?.match ?? game?.lastMatch;
+  // Presentation follows the fixture being watched, even if the server already
+  // committed its result and eliminated the manager before the visible clock ends.
+  const titleMatch = Boolean(match?.stage);
   const home = snapshot?.clubs.find(club => club.id === match?.home);
   const away = snapshot?.clubs.find(club => club.id === match?.away);
   const playerName = useCallback((id: string) => snapshot?.clubs.flatMap(club => club.players).find(player => player.id === id)?.name ?? 'Jugador', [snapshot]);
@@ -64,15 +67,17 @@ export default function MatchScreen() {
       if (!mounted.current) return;
       const params = new URLSearchParams(window.location.search);
       const loadedGame = data.game;
+      let visibleStage = loadedGame?.match?.stage ?? loadedGame?.lastMatch?.stage;
       const club = data.clubs.find(item => item.id === loadedGame?.clubId);
       if (params.get('preparar') === '1' && loadedGame?.phase === 'ready' && club &&
           loadedGame.season === Number(params.get('temporada')) && loadedGame.round === Number(params.get('jornada'))) {
         const selection = readDraft(params.get('borrador') ?? '', club);
         if (validSelection(club, selection)) {
+          visibleStage = loadedGame.calendar.find(f=>f.round===loadedGame.round && (f.home===loadedGame.clubId || f.away===loadedGame.clubId))?.stage;
           setPreparation({ selection, automatic: params.get('modo') === 'auto', season: loadedGame.season, round: loadedGame.round });
         }
       }
-      confirmTheme(data.game?.playoffTheme ?? false);
+      confirmTheme(Boolean(visibleStage));
       setSnapshot(data);
       // Al volver a un partido en curso el reloj retoma desde la última jugada; uno terminado se muestra completo.
       setClock(loadedGame?.phase === 'playing' ? loadedGame.match?.events.at(-1)?.minute ?? 0 : 90);
@@ -109,7 +114,7 @@ export default function MatchScreen() {
         receipt = await sendDecision(getSupabase()!, decision);
       }
       if (!mounted.current) return;
-      confirmTheme(receipt.game?.playoffTheme ?? false);
+      confirmTheme(Boolean((receipt.game?.match ?? receipt.game?.lastMatch)?.stage));
       setSnapshot({ ...snapshot, ...receipt });
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setStartRetry(null);
@@ -134,7 +139,7 @@ export default function MatchScreen() {
       const receipt = await sendDecision(getSupabase()!, decision);
       if (!mounted.current) return;
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
-      confirmTheme(receipt.game?.playoffTheme ?? false);
+      confirmTheme(Boolean((receipt.game?.match ?? receipt.game?.lastMatch)?.stage));
       setSnapshot({ ...snapshot, ...receipt }); setPending(null);
     } catch (error) {
       if (!mounted.current) return;
@@ -146,7 +151,7 @@ export default function MatchScreen() {
             const sameEvent = 'eventId' in command && current.game?.match?.pendingEvent?.id === command.eventId;
             activeMatch.current = current.game?.phase === 'playing' && current.game.match
               ? { fixtureId: current.game.match.id, season: current.game.season } : null;
-            confirmTheme(current.game?.playoffTheme ?? false);
+            confirmTheme(Boolean((current.game?.match ?? current.game?.lastMatch)?.stage));
             setSnapshot(current);
             setPending(sameEvent ? { ...decision, requestId: crypto.randomUUID(), expectedVersion: current.version } : null);
             setMessage(sameEvent ? 'La partida cambió. Reintentá la jugada con el estado actualizado.' : 'La partida se actualizó con su estado guardado.');
@@ -191,7 +196,7 @@ export default function MatchScreen() {
       </div>
     </li>
   );
-  return <main data-career-theme={game?.playoffTheme ? "title" : undefined} className={`${styles.screen} ${game?.playoffTheme ? styles.titleTheme : ""}`}>
+  return <main data-career-theme={titleMatch ? "title" : undefined} className={`${styles.screen} ${titleMatch ? styles.titleTheme : ""}`}>
     <header className={styles.scoreboard}>
       <p className={`${styles.kicker} ${styles.competition}`}>{match.stage ? `${match.stage === 'final' ? 'FINAL' : 'SEMIFINAL'} · CANCHA NEUTRAL` : `LIGA DE CARRERA · JORNADA ${match.round}`}</p>
       <div className={styles.team}><ClubCrest club={home} className={styles.crest}/><strong>{home?.name ?? 'Local'}</strong></div>

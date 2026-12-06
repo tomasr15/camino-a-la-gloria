@@ -9,7 +9,7 @@ import { CareerLoading, useCareerTheme } from './career-theme';
 
 type Career = { id: string; manager_name: string; reputation: number; created_at: string };
 export default function CareerPage() {
-  const { confirmTheme } = useCareerTheme();
+  const { confirmTheme, showEntryTheme } = useCareerTheme();
   const [session, setSession] = useState<Session | null>(null);
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.startsWith("replace-"));
   const [ready, setReady] = useState(!configured);
@@ -24,15 +24,17 @@ export default function CareerPage() {
     if (!client) return;
     client.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      setReturning(Boolean(data.session && new URLSearchParams(window.location.search).get('volver') === 'partido'));
+      const fromMatch = Boolean(data.session && new URLSearchParams(window.location.search).get('volver') === 'partido');
+      setReturning(fromMatch);
+      if (!fromMatch) showEntryTheme();
       setReady(true);
     });
     const { data } = client.auth.onAuthStateChange((event, value) => {
       setSession(value);
-      if (event === 'SIGNED_OUT') { confirmTheme(null); setCareers([]); setLoaded(false); setReturning(false); }
+      if (event === 'SIGNED_OUT') { showEntryTheme(); setCareers([]); setLoaded(false); setReturning(false); }
     });
     return () => data.subscription.unsubscribe();
-  }, [confirmTheme]);
+  }, [showEntryTheme]);
 
   useEffect(() => {
     if (!session?.user.id || new URLSearchParams(window.location.search).get('volver') !== 'partido') return;
@@ -52,14 +54,16 @@ export default function CareerPage() {
   }, [session?.user.id]);
 
   async function loadCareers() {
+    confirmTheme(null);
     setBusy(true); setMessage("");
     let requestId: string | null = null;
     try {
       const result = await invokeFunction<{ careers: Career[] }>(getSupabase()!, "careers", { method: "GET" });
       requestId = result.requestId;
       if (result.error || !result.data) throw result.error;
+      if (!result.data.careers.length) showEntryTheme();
       setCareers(result.data.careers); setLoaded(true);
-    } catch { setMessage(withReference("No pudimos cargar tu carrera. Revisá tu conexión y volvé a intentar.", requestId)); }
+    } catch { showEntryTheme(); setMessage(withReference("No pudimos cargar tu carrera. Revisá tu conexión y volvé a intentar.", requestId)); }
     finally { setBusy(false); }
   }
   async function authenticate(event: FormEvent<HTMLFormElement>) {

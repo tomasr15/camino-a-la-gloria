@@ -85,6 +85,11 @@ usando exclusivamente GameState.results, sin sumar las eliminatorias.
 El tema vive en el layout compartido de Carrera para conservarlo al navegar
 y durante las pantallas de carga. Se confirma con cada estado del servidor,
 sin guardar una preferencia visual que pueda sobrevivir a un cambio de usuario.
+Durante Partido, el tema corresponde al encuentro mostrado: una eliminación
+confirmada por el último minijuego no cambia su presentación antes de los
+90 minutos. Central aplica después el estado de competencia. La pantalla de
+inicio de sesión conserva el estadio original, con una carga neutral al consultar
+la carrera para evitar destellos de verde en cuentas clasificadas.
 La crónica aparece también en semifinales y final e incluye el ganador por
 penales. Gemini requiere su configuración y cuota; sin ella se presenta la
 crónica automática persistida, sin solicitar generación al proveedor.

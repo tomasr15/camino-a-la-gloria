@@ -111,6 +111,32 @@ try {
   assert.ok(commands.some(c=>c.type==='defend'),'Confirms an actual save attempt');
   await page.screenshot({path:'tmp/playoffs/penalties.png',fullPage:true});
 
+  // The server can finish the knockout at the last interactive chance, before the visible 90 minutes.
+  let lastAttack;
+  for(let i=0;i<100;i++) {
+    state=start(league('early-defeat'+i));const own=state.pending.find(m=>m.home===state.clubId||m.away===state.clubId);
+    lastAttack=own.shots.find(s=>s.clubId===state.clubId && s.kind==='attack');
+    if(lastAttack && own.shots.some(s=>s.clubId!==state.clubId && s.kind!=='dt')) break;
+  }
+  assert.ok(lastAttack);version++;
+  for(const m of state.pending) for(const shot of m.shots) {shot.resolved=true;shot.goal=shot.kind!=='dt' && shot.clubId!==state.clubId;shot.minute=Math.min(shot.minute,60);}
+  lastAttack.resolved=false;lastAttack.controlled=true;lastAttack.goal=null;lastAttack.minute=65;lastAttack.roll=1;lastAttack.minigame='timing';
+  await page.goto(base+'/carrera/partido');
+  await page.getByRole('heading',{name:'Timing de pegada',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Empezar ▸',exact:true}).click();
+  await page.getByRole('button',{name:/Palo izquierdo/}).click();
+  await page.getByRole('button',{name:'¡Patear!',exact:true}).click();
+  await page.getByRole('button',{name:'Seguir el partido ▸',exact:true}).waitFor();
+  assert.equal(state.phase,'finished');assert.equal(publicView(state).playoffTheme,false);
+  assert.equal(await page.locator('main[data-career-theme="title"]').count(),1,'The last minigame keeps the knockout theme before 90 minutes');
+  assert.equal(await page.getByText('90:00 · Final',{exact:true}).count(),0);
+  await page.getByRole('button',{name:'Seguir el partido ▸',exact:true}).click();
+  await page.getByRole('link',{name:/Volver a Carrera/}).waitFor();
+  assert.equal(await page.locator('main[data-career-theme="title"]').count(),1,'Final result keeps the fixture presentation');
+  await page.getByRole('link',{name:/Volver a Carrera/}).click();
+  await page.getByRole('region',{name:'Cuadro de playoffs'}).waitFor();
+  assert.equal(await page.locator('main[data-career-theme="title"]').count(),0,'Elimination returns to green in Central');
+
   // Force a semifinal win to keep title mode while testing delayed return navigation.
   state=start(league('return-theme'));version++;
   for(const m of state.pending) for(const shot of m.shots) {shot.resolved=true;shot.goal=shot.kind!=='dt' && shot.clubId===state.clubId;}
@@ -153,6 +179,12 @@ try {
   state=league('browser-out',8);version++;await dashboard();
   assert.equal(await page.locator('main[data-career-theme="title"]').count(),0);
   await page.getByLabel(/^Campeón del torneo:/).waitFor();
+  const loginPage=await browser.newPage();
+  await loginPage.goto(base+'/carrera');
+  await loginPage.getByLabel('Correo electrónico').waitFor();
+  const entry=loginPage.locator('[data-career-theme="entry"]');await entry.waitFor();
+  assert.ok(await entry.evaluate(el=>getComputedStyle(el).backgroundImage.includes('/images/career-stadium.png')),'Login retains the original stadium');
+  await loginPage.screenshot({path:'tmp/playoffs/login-stadium.png',fullPage:true});await loginPage.close();
   assert.deepEqual(errors,[]);
   console.log('PASS: playoff navigation, neutral kickoff, two interactive penalty roles, reload recovery, title celebration, Continue, next season and non-qualifier champion; desktop/mobile screenshots in tmp/playoffs.');
 } finally {await browser.close();}
