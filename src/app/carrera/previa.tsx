@@ -46,7 +46,7 @@ export default function Previa({ game, clubs, disabled, send, saveError, retrySa
   const drill = trainee && scores.length < TRAINING_DRILLS.length ? TRAINING_DRILLS[scores.length] : null;
   const traineePlayer = club.players.find(p => p.id === trainee);
   return <section className={`${styles.card} ${styles.encounter}`} aria-label="Previa de la fecha">
-    <p className={styles.kicker}>{preseason ? 'PRETEMPORADA' : `PREVIA · JORNADA ${game.round}`}</p>
+    <p className={styles.kicker}>{preseason ? 'PRETEMPORADA' : next?.stage ? `PREVIA · ${next.stage === 'final' ? 'FINAL' : 'SEMIFINAL'}` : `PREVIA · JORNADA ${game.round}`}</p>
     <h2>{preseason ? 'Arranca la temporada: poné a punto al plantel.' : 'Antes del partido.'}</h2>
     <div className={styles.dtStats}>{(['lectura', 'temple', 'liderazgo'] as const).map(k => <span key={k}>{k === 'lectura' ? 'Lectura' : k === 'temple' ? 'Temple' : 'Liderazgo'} <b>{game.manager[k]}</b></span>)}<small>Stats del DT: suben con tu reputación.</small></div>
 
