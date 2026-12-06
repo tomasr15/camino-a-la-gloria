@@ -1,6 +1,33 @@
-.bracket{min-width:0}.eyebrow{font-size:10px;letter-spacing:1.4px;color:var(--lime);margin:0 0 5px}.bracket h2{font-size:20px;margin:0 0 12px}.fixtures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}.fixtures li{border:1px solid var(--line);border-radius:5px;padding:10px;background:#0003;min-width:0}.fixtures small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px;margin-bottom:8px}.fixtures li>div{display:flex;gap:7px;align-items:center;font-size:12px;margin:5px 0;min-width:0}.fixtures li>div>span:nth-child(2){flex:1;overflow-wrap:anywhere}.fixtures strong{font-variant-numeric:tabular-nums}.fixtures [data-own=true]{color:#d3ef6a}.fixtures [data-winner=true] strong{color:var(--lime)}.fixtures p{font-size:11px;color:var(--muted);margin:8px 0 0}.smallCrest{width:24px;height:24px;flex:none;object-fit:contain}.champion{display:flex;gap:12px;align-items:center;color:var(--lime);font-size:20px;margin:0 0 14px}.crest{width:42px;height:42px;object-fit:contain}.finalPlaceholder{display:flex;flex-direction:column;justify-content:center}
-@media(max-width:650px){.fixtures{grid-template-columns:1fr}.fixtures li{padding:10px 12px}.bracket h2{font-size:19px}}
+.bracket{min-width:0;width:100%;color:#e6c66b;container-type:inline-size}
+.tree{--crest:clamp(30px,8cqw,48px);position:relative;width:100%;height:clamp(190px,44cqw,236px);isolation:isolate}
+.connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1}
+.connectors path{fill:none;stroke:#a88b4d;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.55}
+.connectors path[data-muted=true]{opacity:.18}
+.connectors path[data-active=true]{stroke:#f5d879;stroke-width:1.7;opacity:1;filter:drop-shadow(0 0 3px #d6ad3f55)}
+.team{position:absolute;width:18%;text-align:center;transform:translate(-50%,calc(var(--crest) / -2));font-size:10px}
+.seed[data-side=left]{left:9%}.seed[data-side=right]{left:91%}.seed[data-slot='0']{top:25%}.seed[data-slot='1']{top:75%}
+.finalist{top:50%;width:16%}.finalist[data-side=left]{left:34%}.finalist[data-side=right]{left:66%}
+.badge{position:relative;width:var(--crest);height:var(--crest);display:grid;place-items:center;margin:0 auto}
+.bracketCrest{width:100%;height:100%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#e6c66b}
+.bracketCrest img,.championCrest img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #0009)}
+.teamName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;margin-top:6px;font-size:clamp(8px,2cqw,10px);color:#e4dfd2;overflow-wrap:anywhere}
+.team[data-own=true] .teamName{color:#d3ef6a}
+.team[data-eliminated=true]{opacity:.3}
+.team[data-winner=true] .bracketCrest{filter:drop-shadow(0 0 5px #e6c66b44)}
+.score{position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums;color:#fff4ce;white-space:nowrap;background:#17140e;padding:1px 3px;border-radius:2px;z-index:1}
+.score strong{font-size:clamp(11px,2.8cqw,15px)}.bracket .score small{font-size:9px;color:#e6c66b;line-height:1}
+.team[data-side=right] .score{left:auto;right:calc(100% + 4px)}
+.team.finalist[data-side] .score{left:50%;right:auto;top:calc(100% + 3px);transform:translateX(-50%)}.finalist:has(.score) .teamName{margin-top:23px}
+.emptyCrest{display:grid;place-items:center;border:1px dashed #a88b4d77;border-radius:50%;width:calc(var(--crest) - 6px);height:calc(var(--crest) - 6px);font-size:18px;color:#a88b4d88}
+.finalCenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18%;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.bracketTrophy{display:block;width:clamp(32px,8cqw,46px);height:clamp(40px,10cqw,58px);color:#e6c66b;filter:drop-shadow(0 0 12px #d6ad3f22)}
+.finalLabel{font-size:10px;letter-spacing:2px;color:#f5d879}
+.winningClub{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}.championCrest{display:grid;place-items:center;width:30px;height:30px}.winningClub>span:not(.championCrest){font-size:7px;letter-spacing:1px}.winningClub>strong{font-size:9px;color:#fff4ce;line-height:1.2;overflow-wrap:anywhere}
+.finalCenter[data-champion=true] .bracketTrophy{width:30px;height:36px}
+.roundLabel{position:absolute;top:0;font-size:8px;letter-spacing:1px;color:#c0aa7d}.leftLabel{left:9%;transform:translateX(-50%)}.rightLabel{right:9%;transform:translateX(50%)}
+.venue{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:7px;letter-spacing:1px;color:#9c8d71}
+.eyebrow{font-size:10px;letter-spacing:1.4px;color:var(--lime);margin:0 0 5px}
 .celebration{--lime:#e6c66b;--bg:#0d0c0a;--surface:#1b1811;--line:#66542d;color:#fff8e5;border:1px solid #a98a46;border-radius:12px;width:min(580px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:clamp(24px,5vh,48px);text-align:center;background:radial-gradient(ellipse at top,#5b442277,transparent 70%),#0d0c0a;box-shadow:0 20px 100px #000a}.celebration::backdrop{background:#050403dc;backdrop-filter:blur(5px)}.celebration h1{font-size:clamp(30px,5vw,46px);letter-spacing:-1.5px;margin:10px 0 16px}.celebration h2{font-size:24px;margin:12px 0 4px}.celebration p{font-size:13px;line-height:1.5;color:#ded1b5}.celebration .eyebrow{color:#e6c66b}.celebration .button{margin-top:12px}.trophy{display:block;width:100px;height:120px;margin:18px auto;color:#e6c66b;filter:drop-shadow(0 5px 20px #d5a13d44)}.celebrationCrest{display:inline-block;width:64px;height:64px;object-fit:contain}
 @media(prefers-reduced-motion:no-preference){.trophy{animation:reveal .7s ease-out both}@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}
 
-.smallCrest,.crest,.celebrationCrest{display:inline-grid;place-items:center;flex:none}.smallCrest img,.crest img,.celebrationCrest img{display:block;width:100%;height:100%;object-fit:contain}
+.celebrationCrest{display:inline-grid;place-items:center;flex:none}.celebrationCrest img{display:block;width:100%;height:100%;object-fit:contain}

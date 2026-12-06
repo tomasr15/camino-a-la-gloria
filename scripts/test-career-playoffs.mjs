@@ -49,13 +49,18 @@ mkdirSync('tmp/playoffs',{recursive:true});
 async function dashboard() {
   await page.goto(base+'/carrera');
   const load=page.getByRole('button',{name:'Cargar mi carrera',exact:true});
-  if(await load.isVisible()) await load.click();
+  await load.click();
   await page.getByRole('navigation',{name:'Modo Carrera'}).waitFor();
 }
 try {
   await dashboard();
   await page.getByRole('region',{name:'Cuadro de playoffs'}).waitFor();
   assert.equal(await page.locator('[data-career-theme="title"]').count(),1);
+  const bracket=page.getByRole('region',{name:'Cuadro de playoffs'});
+  assert.equal(await bracket.getByLabel(/^Semifinalista:/).count(),4);
+  assert.equal(await bracket.getByLabel(/^Finalista:/).count(),2);
+  assert.equal(await bracket.locator('svg[aria-hidden] path[data-active]').count(),6);
+  assert.equal(await page.getByRole('button',{name:/Ver temporada completa/}).count(),0);
   for(const tab of ['Equipo','Tabla','Calendario','Ajustes','Central']) {
     await page.getByRole('button',{name:tab,exact:true}).click();
     assert.equal(await page.locator('[data-career-theme="title"]').count(),1);
@@ -63,7 +68,7 @@ try {
   }
   assert.ok(await page.locator('main').evaluate(e=>getComputedStyle(e).backgroundImage.includes('8, 8, 8')),'Dark title background');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
-  assert.ok(await page.getByRole('region',{name:'Cuadro de playoffs'}).locator('img').evaluateAll(imgs=>imgs.every(img=>img.getBoundingClientRect().width<=24 && img.getBoundingClientRect().height<=24)),'Bracket crests fit their 24px containers');
+  assert.ok(await page.getByRole('region',{name:'Cuadro de playoffs'}).locator('img').evaluateAll(imgs=>imgs.every(img=>img.getBoundingClientRect().width<=48 && img.getBoundingClientRect().height<=48)),'Bracket crests fit their responsive containers');
   await page.screenshot({path:'tmp/playoffs/central-1440.png',fullPage:true});
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No mobile overflow');
@@ -102,7 +107,7 @@ try {
   assert.ok(state.playoffs.celebrationPending);version++;
   await dashboard();await page.getByRole('dialog').waitFor();
   await page.reload();
-  const load=page.getByRole('button',{name:'Cargar mi carrera',exact:true});if(await load.isVisible())await load.click();
+  const load=page.getByRole('button',{name:'Cargar mi carrera',exact:true});await load.click();
   await page.getByRole('dialog').waitFor();
   await page.getByRole('dialog').locator('svg').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('dialog img')).every(img=>img.complete));
@@ -111,13 +116,16 @@ try {
   await page.getByRole('dialog').waitFor({state:'detached'});
   assert.equal(await page.locator('[data-career-theme="title"]').count(),0);
   assert.equal(state.playoffs.celebrationPending,false);
+  await bracket.getByLabel(/^Campeón del torneo:/).waitFor();
+  assert.equal(await bracket.locator('[data-eliminated=true]').count(),3);
+  assert.ok(await bracket.locator('path[data-active=true]').count()>=3);
   await page.getByRole('button',{name:new RegExp('Seguir en ')}).click();
   await page.getByRole('heading',{name:'Próximo partido',exact:true}).waitFor();
   assert.equal(state.season,2);assert.ok(state.history[0].playoffs.champion);
 
   state=league('browser-out',8);version++;await dashboard();
   assert.equal(await page.locator('[data-career-theme="title"]').count(),0);
-  await page.getByRole('heading',{name:'Campeón del torneo',exact:true}).waitFor();
+  await page.getByLabel(/^Campeón del torneo:/).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: playoff navigation, neutral kickoff, two interactive penalty roles, reload recovery, title celebration, Continue, next season and non-qualifier champion; desktop/mobile screenshots in tmp/playoffs.');
 } finally {await browser.close();}
