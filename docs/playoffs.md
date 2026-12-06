@@ -47,7 +47,7 @@ se mantiene durante la celebración con trofeo, escudo y nombre del campeón.
 
 ## Validación local
 
-- `npm run check`: lint, tipos, 231 pruebas y build aprobados.
+- `npm run check`: lint, tipos, 234 pruebas y build aprobados.
 - `npm run db:test`: 30 pruebas SQL aprobadas.
 - `npm run test:game-integration`: API real de Supabase local, temporada de
   14 jornadas, playoffs, archivo y siguiente temporada aprobados.
@@ -72,10 +72,19 @@ su ajuste fino de dificultad puede revisarse tras pruebas de jugadores.
 
 La implementación está en una rama separada a partir del merge de la PR #29.
 La entrega requiere desplegar juntos el frontend y las funciones que importan
-el motor compartido. El despliegue automático del backend usa el workflow
+el motor compartido. El despliegue del backend se inicia manualmente con el workflow
 existente; verificar su resultado antes de probar en la web.
 
-No se requiere migración SQL: `sessions.state` y `receipts.response_view` ya
-admiten JSON. `match_results` conserva exclusivamente los resultados de liga
-y su restricción de jornadas 1–14. Los playoffs persisten en `sessions.state`
-y en el historial de temporada. No se amplía esa tabla ni el acceso del cliente.
+La migración 20261205000100_playoff_narratives.sql permite registrar también
+los resultados confirmados de playoffs en match_results, con turnos 15–16.
+La crónica existente necesita ese registro y mantiene su control de propiedad
+y su reserva de cuota. La migración recupera además los resultados de playoffs
+ya guardados en sesiones e historiales. Los puntos y la tabla de liga siguen
+usando exclusivamente GameState.results, sin sumar las eliminatorias.
+
+El tema vive en el layout compartido de Carrera para conservarlo al navegar
+y durante las pantallas de carga. Se confirma con cada estado del servidor,
+sin guardar una preferencia visual que pueda sobrevivir a un cambio de usuario.
+La crónica aparece también en semifinales y final e incluye el ganador por
+penales. Gemini requiere su configuración y cuota; sin ella se presenta la
+crónica automática persistida, sin solicitar generación al proveedor.

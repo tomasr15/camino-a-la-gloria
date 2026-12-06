@@ -15,6 +15,7 @@ import ClubCrest from './club-crest';
 import CareerCalendar from './career-calendar';
 import PlayoffBracket from './playoff-bracket';
 import ChampionCelebration from './champion-celebration';
+import { CareerLoading, useCareerTheme } from './career-theme';
 import { calendarDateLabel, fixtureDate } from '@/lib/career-calendar';
 
 function ClubMark({ club }: { club?: Club }) {
@@ -23,6 +24,7 @@ function ClubMark({ club }: { club?: Club }) {
 
 export default function CareerDashboard({ careerId, managerName, onSignOut }: { careerId: string; managerName: string; onSignOut: () => Promise<void> }) {
   const router = useRouter();
+  const { confirmTheme, theme } = useCareerTheme();
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
@@ -34,6 +36,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const autoAfterStart = useRef(false);
   const routeAfterSimulation = useRef(false);
   const game = snapshot?.game;
+  const titleTheme = game ? game.playoffTheme : theme === 'title';
   const club = snapshot?.clubs.find(c => c.id === game?.clubId);
   const clubById = (id: string) => snapshot?.clubs.find(c => c.id === id);
   const name = (id: string) => clubById(id)?.name ?? 'Club no disponible';
@@ -41,6 +44,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const lineupValid = Boolean(club && draft && validSelection(club, draft.value) && !draft.value.lineup.some(id => injured.includes(id)));
 
   function acceptSnapshot(data: GameSnapshot) {
+    confirmTheme(data.game?.playoffTheme ?? false);
     setSnapshot(data);
     if (!data.game) { setDraft(null); return; }
     const g = data.game, c = data.clubs.find(item => item.id === g.clubId);
@@ -137,12 +141,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     ? busy || message === 'Tu progreso quedó guardado.' ? '' : message
     : busy ? 'Conectando con tu carrera…' : message;
   if ((!snapshot && busy) || (game?.phase === 'playing' && !pending)) {
-    return <main className={`${styles.dashboard} ${styles.loadingScreen}`} aria-busy="true">
-      <div role="status" aria-live="polite">
-        <p className={styles.kicker}>CAMINO A LA GLORIA</p>
-        <p>{game?.phase === 'playing' ? 'Abriendo el partido…' : 'Cargando tu carrera…'}</p>
-      </div>
-    </main>;
+    return <CareerLoading/>;
   }
   const standings = (compact = false) => <>
     <div className={styles.tableWrap}>
@@ -168,7 +167,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   </>;
   const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>{f.stage === 'final' ? 'F' : f.stage ? 'SF' : `J${f.round}`}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.neutral ? 'Cancha neutral' : f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
-  return <main data-career-theme={game?.playoffTheme ? "title" : undefined} className={`${styles.dashboard} ${game?.playoffTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+  return <main data-career-theme={titleTheme ? "title" : undefined} className={`${styles.dashboard} ${titleTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
     {game?.playoffs?.celebrationPending && <ChampionCelebration club={club} season={game.season} disabled={disabled} message={message} onContinue={()=>void act({type:"celebrate",season:game.season})}/>}
     <div className={styles.content}><header className={styles.header}><div className={styles.manager}><ClubMark club={club}/><div><p className={styles.kicker}>CAMINO A LA GLORIA</p><strong>{managerName}</strong><p>{club?.name ?? 'Tu próxima oportunidad'}</p></div></div><div className={styles.summary}>{game && <><span>Temporada <b>{game.season}</b></span><span>Reputación <b>{game.reputation}</b></span><span>Posición <b>{overview?.standing?.rank ?? '—'}°</b></span></>}<button className="text-button" disabled={busy} onClick={() => { void onSignOut().catch(() => setMessage("No pudimos cerrar la sesión. Volvé a intentar.")); }}>Cerrar sesión</button></div></header>
     <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<button onClick={refresh} disabled={busy || pending !== null}>Actualizar ↻</button></nav>

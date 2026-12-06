@@ -14,6 +14,7 @@ export interface NarrativeContext {
   readonly home: Readonly<{ id: string; name: string; goals: number }>;
   readonly away: Readonly<{ id: string; name: string; goals: number }>;
   readonly humor: Readonly<{ mode: "fictional"; theme: HumorTheme }>;
+  readonly playoff?: Readonly<{ stage: "semifinal" | "final"; winner: string; homePenalties: number | null; awayPenalties: number | null }>;
 }
 
 function record(value: unknown, keys: string[]): Record<string, unknown> {
@@ -40,15 +41,27 @@ function team(value: unknown): NarrativeContext["home"] {
 
 /** Strict allowlist keeps private fields and invented sporting events out. */
 export function parseNarrativeContext(input: unknown): NarrativeContext {
-  const x = record(input, ["version", "confirmed", "matchId", "home", "away", "humor"]);
+  const hasPlayoff = Boolean(input && typeof input === "object" && "playoff" in input);
+  const x = record(input, ["version", "confirmed", "matchId", "home", "away", "humor", ...(hasPlayoff ? ["playoff"] : [])]);
   const humor = record(x.humor, ["mode", "theme"]);
   if (x.version !== 1 || x.confirmed !== true || humor.mode !== "fictional" ||
       !HUMOR_THEMES.includes(humor.theme as HumorTheme)) throw new Error("INVALID_NARRATIVE_CONTEXT");
   const home = team(x.home), away = team(x.away);
   if (home.id === away.id) throw new Error("INVALID_NARRATIVE_CONTEXT");
+  let playoff: NarrativeContext["playoff"];
+  if (hasPlayoff) {
+    const p = record(x.playoff, ["stage", "winner", "homePenalties", "awayPenalties"]);
+    if (!["semifinal", "final"].includes(String(p.stage)) || ![home.id, away.id].includes(String(p.winner))) throw new Error("INVALID_NARRATIVE_CONTEXT");
+    const tied = home.goals === away.goals;
+    const h = p.homePenalties, a = p.awayPenalties;
+    if (tied ? typeof h !== "number" || !Number.isSafeInteger(h) || h < 0 || typeof a !== "number" || !Number.isSafeInteger(a) || a < 0 || h === a || p.winner !== (h > a ? home.id : away.id)
+      : h !== null || a !== null || p.winner !== (home.goals > away.goals ? home.id : away.id)) throw new Error("INVALID_NARRATIVE_CONTEXT");
+    playoff = Object.freeze({ stage: p.stage as "semifinal" | "final", winner: p.winner as string, homePenalties: h as number | null, awayPenalties: a as number | null });
+  }
   return Object.freeze({
     version: 1, confirmed: true, matchId: text(x.matchId, 160), home, away,
     humor: Object.freeze({ mode: "fictional", theme: humor.theme as HumorTheme }),
+    ...(playoff ? { playoff } : {}),
   });
 }
 
@@ -123,16 +136,22 @@ function variant(matchId: string, count: number) {
 export function buildFallbackNarrative(input: NarrativeContext): Narrative {
   const context = parseNarrativeContext(input);
   const { home, away } = context;
-  const outcome = home.goals === away.goals ? "Empate" : home.goals > away.goals ? "Victoria local" : "Victoria visitante";
-  const draw = home.goals === away.goals;
+  const homeWon = context.playoff ? context.playoff.winner === home.id : home.goals > away.goals;
+  const draw = home.goals === away.goals && !context.playoff;
+  const outcome = draw ? "Empate" : homeWon ? "Victoria local" : "Victoria visitante";
   // Cuando hay ganador, la escena celebra con su hinchada (y le deja algo a la otra).
-  const lado = home.goals > away.goals ? "local" : "visitante", otro = lado === "local" ? "visitante" : "local";
+  const lado = homeWon ? "local" : "visitante", otro = lado === "local" ? "visitante" : "local";
   const pool = draw ? drawScenes[context.humor.theme] : winScenes[context.humor.theme];
   const titles = draw ? DRAW_TITLES : WIN_TITLES;
   const fill = (text: string) => text.replaceAll("{lado}", lado).replaceAll("{otro}", otro);
+  const p = context.playoff;
+  const winner = homeWon ? home.name : away.name;
+  const summary = p
+    ? `${p.stage === "final" ? "Final" : "Semifinal"} en cancha neutral. Resultado confirmado a los 90 minutos: ${home.name} ${home.goals} - ${away.goals} ${away.name}.${p.homePenalties !== null ? ` Penales: ${p.homePenalties} - ${p.awayPenalties}.` : ""} ${winner} ${p.stage === "final" ? "es campeón del torneo" : "avanza a la final"}.`
+    : `Resultado confirmado: ${home.name} (local) ${home.goals} - ${away.goals} ${away.name} (visitante). ${outcome}.`;
   return validateNarrative({
     matchId: context.matchId,
     title: `${outcome}: ${fill(titles[variant(context.matchId + "#t", titles.length)])}`,
-    body: `Resultado confirmado: ${home.name} (local) ${home.goals} - ${away.goals} ${away.name} (visitante). ${outcome}.\n\nFolclore de tribuna (ficción): ${fill(pool[variant(context.matchId, pool.length)])}`,
+    body: `${summary}\n\nFolclore de tribuna (ficción): ${fill(pool[variant(context.matchId, pool.length)])}`,
   }, context.matchId);
 }

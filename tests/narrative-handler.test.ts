@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { contextFromResult, createNarrativeHandler, HttpError, type Session } from "../supabase/functions/_shared/narrative/handler";
+import { buildFallbackNarrative } from '../supabase/functions/_shared/narrative';
+import { expectedFacts, validateGeminiNarrative } from '../supabase/functions/_shared/narrative/gemini';
 
 const context = contextFromResult("career/1/match", { home: "a", away: "b", homeGoals: 0, awayGoals: 0 }, id => `Club ${id}`);
 const request = (body: unknown = { season: 1, fixtureId: "s1-r1-m0" }, headers: Record<string, string> = {}) => new Request("https://local/narrative", {
@@ -13,6 +15,24 @@ function setup() {
   return { session, reserve, authenticate, log, handler: createNarrativeHandler({ origins: ["https://allowed"], authenticate, log }) };
 }
 describe("narrative handler", () => {
+  it('describes a confirmed penalty winner instead of calling the knockout a draw', () => {
+    const c=contextFromResult('career/1/s1-semi-0',{home:'a',away:'b',homeGoals:1,awayGoals:1,stage:'semifinal',winner:'b',homePenalties:3,awayPenalties:4},id=>`Club ${id}`);
+    const n=buildFallbackNarrative(c);
+    expect(n.body).toContain('Penales: 3 - 4. Club b avanza a la final.');
+    expect(n.body).toContain('cancha neutral');
+    expect(n.title).not.toContain('Empate');
+    expect(expectedFacts(c).outcome).toBe('away_win');
+    const gemini=validateGeminiNarrative({...expectedFacts(c),scene:'La popular levantó las banderas mientras un socio buscaba su radio en el bolsillo de siempre.'},c);
+    expect(gemini.body).toContain('Club b avanza a la final.');
+  });
+  it('names the champion after a final won in regulation', () => {
+    const c=contextFromResult('career/1/s1-final',{home:'a',away:'b',homeGoals:2,awayGoals:0,stage:'final',winner:'a'},id=>`Club ${id}`);
+    expect(buildFallbackNarrative(c).body).toContain('Club a es campeón del torneo.');
+  });
+  it('rejects inconsistent knockout facts', () => {
+    expect(()=>contextFromResult('career/1/s1-final',{home:'a',away:'b',homeGoals:1,awayGoals:1,stage:'final',winner:'a',homePenalties:2,awayPenalties:4},id=>id)).toThrow('INVALID_NARRATIVE_CONTEXT');
+    expect(()=>contextFromResult('career/1/s1-final',{home:'a',away:'b',homeGoals:1,awayGoals:0,stage:'final',winner:'b'},id=>id)).toThrow('INVALID_NARRATIVE_CONTEXT');
+  });
   it("loads authorized results and returns a usable fallback without configuration", async () => {
     const { handler, session, log } = setup(); const response = await handler(request()); const body = await response.json();
     expect(response.status).toBe(200); expect(body.source).toBe("fallback");

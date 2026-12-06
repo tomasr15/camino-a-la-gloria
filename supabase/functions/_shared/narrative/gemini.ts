@@ -34,7 +34,7 @@ En scene usá únicamente saltos de línea para separar párrafos, sin HTML, Mar
 
 export function expectedFacts(context: NarrativeContext) {
   return { matchId: context.matchId, homeGoals: context.home.goals, awayGoals: context.away.goals,
-    outcome: context.home.goals === context.away.goals ? "draw" : context.home.goals > context.away.goals ? "home_win" : "away_win" };
+    outcome: context.playoff ? context.playoff.winner === context.home.id ? "home_win" : "away_win" : context.home.goals === context.away.goals ? "draw" : context.home.goals > context.away.goals ? "home_win" : "away_win" };
 }
 
 /** Structural and factual checks, plus conservative lexical checks on free fiction.

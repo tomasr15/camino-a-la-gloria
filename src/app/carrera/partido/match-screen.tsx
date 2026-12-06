@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import MatchFlow from '../match-flow';
 import MatchNarrative from '../match-narrative';
+import { CareerLoading, useCareerTheme } from '../career-theme';
 import ClubCrest from '../club-crest';
 import styles from './match-screen.module.css';
 
@@ -17,6 +18,7 @@ type Event = NonNullable<NonNullable<GameSnapshot['game']>['match']>['events'][n
 const TICK_MS = 110;
 
 export default function MatchScreen() {
+  const { confirmTheme, theme } = useCareerTheme();
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
@@ -70,6 +72,7 @@ export default function MatchScreen() {
           setPreparation({ selection, automatic: params.get('modo') === 'auto', season: loadedGame.season, round: loadedGame.round });
         }
       }
+      confirmTheme(data.game?.playoffTheme ?? false);
       setSnapshot(data);
       // Al volver a un partido en curso el reloj retoma desde la última jugada; uno terminado se muestra completo.
       setClock(loadedGame?.phase === 'playing' ? loadedGame.match?.events.at(-1)?.minute ?? 0 : 90);
@@ -82,7 +85,7 @@ export default function MatchScreen() {
       // Let Strict Mode replay cancel cleanup; a real route exit completes auto.
       exitTimer.current = setTimeout(finishOnExit, 0);
     };
-  }, []);
+  }, [confirmTheme]);
 
   async function startMatch() {
     if (!snapshot || !game || !preparation || lock.current) return;
@@ -106,6 +109,7 @@ export default function MatchScreen() {
         receipt = await sendDecision(getSupabase()!, decision);
       }
       if (!mounted.current) return;
+      confirmTheme(receipt.game?.playoffTheme ?? false);
       setSnapshot({ ...snapshot, ...receipt });
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
       setStartRetry(null);
@@ -130,6 +134,7 @@ export default function MatchScreen() {
       const receipt = await sendDecision(getSupabase()!, decision);
       if (!mounted.current) return;
       activeMatch.current = receipt.game?.phase === 'playing' && receipt.game.match ? { fixtureId: receipt.game.match.id, season: receipt.game.season } : null;
+      confirmTheme(receipt.game?.playoffTheme ?? false);
       setSnapshot({ ...snapshot, ...receipt }); setPending(null);
     } catch (error) {
       if (!mounted.current) return;
@@ -141,6 +146,7 @@ export default function MatchScreen() {
             const sameEvent = 'eventId' in command && current.game?.match?.pendingEvent?.id === command.eventId;
             activeMatch.current = current.game?.phase === 'playing' && current.game.match
               ? { fixtureId: current.game.match.id, season: current.game.season } : null;
+            confirmTheme(current.game?.playoffTheme ?? false);
             setSnapshot(current);
             setPending(sameEvent ? { ...decision, requestId: crypto.randomUUID(), expectedVersion: current.version } : null);
             setMessage(sameEvent ? 'La partida cambió. Reintentá la jugada con el estado actualizado.' : 'La partida se actualizó con su estado guardado.');
@@ -169,8 +175,8 @@ export default function MatchScreen() {
     </section>;
   }
 
-  if (busy && !snapshot) return <main className={styles.screen}><p role="status">Cargando partido…</p></main>;
-  if (!match) return <main className={styles.screen}><section className={styles.empty}><p className={styles.kicker}>MODO CARRERA</p><h1>{message || 'No hay un partido en curso.'}</h1><Link className="button" href="/carrera">Volver a Carrera</Link></section></main>;
+  if (busy && !snapshot) return <CareerLoading/>;
+  if (!match) return <main className={`${styles.screen} ${theme === 'title' ? styles.titleTheme : ''}`}><section className={styles.empty}><p className={styles.kicker}>MODO CARRERA</p><h1>{message || 'No hay un partido en curso.'}</h1><Link className="button" href="/carrera">Volver a Carrera</Link></section></main>;
 
   const displayEvents = [...events].sort((a, b) => a.minute - b.minute);
   const milestone = (at: number, label: string) => (
@@ -214,7 +220,7 @@ export default function MatchScreen() {
           {!displayEvents.length && <li className={styles.quiet}>El encuentro todavía no registra ocasiones.</li>}
         </ol>}
       </section>
-      {isFinal && game && !match.stage && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}
+      {isFinal && game && <MatchNarrative key={`${game.season}/${match.id}`} season={game.season} fixtureId={match.id}/>}
       </div>
       {teamStats(match.away, away?.name)}
     </div>

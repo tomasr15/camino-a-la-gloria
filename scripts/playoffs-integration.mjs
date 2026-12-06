@@ -48,5 +48,14 @@ try {
   const stale=await call('game',{requestId:randomUUID(),expectedVersion:reload.body.version,command});assert.equal(stale.status,409);
   const stored=await db.query('select state from game_private.sessions where career_id=(select id from public.careers where user_id=$1)',[created.data.user.id]);
   assert.equal(stored.rows[0].state.pending.find(m=>m.shootout).shootout.attempts.filter(a=>a.resolved).length,1);
-  console.log('PASS: actual local HTTP + PostgreSQL penalty persistence, concurrent version conflict, receipt replay, reload and stale-event rejection.');
+  const finished=await call('game',{requestId:randomUUID(),expectedVersion:reload.body.version,command:{type:'auto',season:1,round:15}});
+  assert.equal(finished.status,200,JSON.stringify(finished.body));
+  const input={season:1,fixtureId:finished.body.game.lastMatch.id};
+  const narrative=await call('narrative',input);
+  assert.equal(narrative.status,200,JSON.stringify(narrative.body));
+  assert.ok(narrative.body.narrative.body.includes('Penales:'));
+  assert.ok(narrative.body.narrative.body.includes('avanza a la final.'));
+  const again=await call('narrative',input);assert.deepEqual(again.body.narrative,narrative.body.narrative);
+  assert.equal((await call('game')).body.version,finished.body.version);
+  console.log('PASS: actual local HTTP + PostgreSQL penalty persistence, concurrent version conflict, receipt replay, reload, stale-event rejection and persisted playoff chronicle with penalty winner.');
 } finally {await db.end();}
