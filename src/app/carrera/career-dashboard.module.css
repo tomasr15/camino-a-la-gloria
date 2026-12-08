@@ -366,3 +366,7 @@
   .tableCard .tableCardFooter .cupLegend { font-size: 8px; }
   .tableCardFooter .more { font-size: 10px; }
 }
+.dashboard.titleTheme{background:linear-gradient(110deg,#080808b8,#171108a8),linear-gradient(0deg,#05050488,#08080822),url('/images/playoffs-stadium.jpg') center 58%/cover fixed}.titleTheme .nav,.titleTheme .card{background:linear-gradient(120deg,#1c1913f5,#0f0e0ceF);border-color:var(--line)}.titleTheme .nextMatch{background:radial-gradient(ellipse at 90% 100%,#8c682c38,transparent 70%),linear-gradient(100deg,#10100ff5,#1d1910ea)}.titleTheme .play{background:linear-gradient(135deg,#f3d98c,#c49b40);color:#18130b}.titleTheme .simulate{background:linear-gradient(120deg,#292318ee,#12110fea);border-color:var(--line)}.titleTheme .nav button[aria-current]{background:#d5b26318}.titleTheme .nav button:hover{background:#d5b26312}.titleTheme .trainee{background:var(--surface)}
+.titleTheme .own{color:#d3ef6a}
+
+@media(max-width:650px){.dashboard.titleTheme{background-attachment:scroll}}

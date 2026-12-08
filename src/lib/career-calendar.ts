@@ -1,14 +1,15 @@
-import type { Fixture, Result } from '../../supabase/functions/_shared/game/model';
+import type { Fixture, Result, Playoffs, PlayoffResult } from '../../supabase/functions/_shared/game/model';
 
 // The engine schedules rounds, not real-world dates. This presentation calendar
 // starts season 1 in 2026, with one round per week; it never uses wall time.
 export const CAREER_CALENDAR_FIRST_YEAR = 2026;
-export type CalendarFixture = Fixture & { date: string; result?: Result };
+export type CalendarFixture = Fixture & { date: string; result?: Result | PlayoffResult };
 export type CalendarDay = { date: string; day: number; inMonth: boolean };
 export type CalendarOutcome = 'win' | 'draw' | 'loss';
 
-export function resultOutcome(result: Result | undefined, clubId: string): CalendarOutcome | null {
+export function resultOutcome(result: Result | PlayoffResult | undefined, clubId: string): CalendarOutcome | null {
   if (!result || (result.home !== clubId && result.away !== clubId)) return null;
+  if ('winner' in result) return result.winner === clubId ? 'win' : 'loss';
   const ownGoals = result.home === clubId ? result.homeGoals : result.awayGoals;
   const rivalGoals = result.home === clubId ? result.awayGoals : result.homeGoals;
   return ownGoals === rivalGoals ? 'draw' : ownGoals > rivalGoals ? 'win' : 'loss';
@@ -64,11 +65,11 @@ export function calendarDateLabel(date: string): string {
   return new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export function calendarFixtures(game: { season: number; clubId: string; calendar: Fixture[]; results: Result[] }): CalendarFixture[] {
+export function calendarFixtures(game: { season: number; clubId: string; calendar: Fixture[]; results: Result[]; playoffs?: Playoffs | null }): CalendarFixture[] {
   return game.calendar.filter(fixture => fixture.home === game.clubId || fixture.away === game.clubId)
     .map(fixture => ({
       ...fixture,
       date: fixtureDate(game.season, fixture.round),
-      result: game.results.find(result => result.id === fixture.id && result.round === fixture.round && result.home === fixture.home && result.away === fixture.away),
+      result: [...game.results, ...(game.playoffs?.results ?? [])].find(result => result.id === fixture.id && result.round === fixture.round && result.home === fixture.home && result.away === fixture.away),
     })).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }

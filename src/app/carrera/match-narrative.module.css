@@ -13,3 +13,4 @@
 .body p:last-child { margin-bottom: 0; }
 .status { color: var(--muted); }
 @media (max-width: 760px) { .body p { font-size: 12px; line-height: 1.5; } }
+:global([data-career-theme="title"]) .panel{background:#14120fed;border-color:var(--line)}

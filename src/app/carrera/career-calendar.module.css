@@ -112,3 +112,8 @@
 @media(prefers-reduced-motion:no-preference){
  .dayNumber,.monthNavigation button{transition:background .15s,border-color .15s}
 }
+:global([data-career-theme="title"]) .monthPanel,:global([data-career-theme="title"]) .details{background:linear-gradient(120deg,#1c1913f5,#0f0e0cf2);border-color:var(--line)}
+:global([data-career-theme="title"]) .day{background:#43362033;border-color:#8f79432b}
+:global([data-career-theme="title"]) .outside{background:#15120d60}
+:global([data-career-theme="title"]) .selectedDay{background:#e6c66b0b;border-color:#e6c66b9c}
+:global([data-career-theme="title"]) .monthNavigation button{background:var(--surface);border-color:var(--line)}

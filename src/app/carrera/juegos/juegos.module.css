@@ -331,3 +331,8 @@
 /* Caño: el defensor abre las piernas según --spread, sin deformar el cuerpo. */
 .spread .legL{transform:rotate(var(--spread,8deg));transition:transform .08s linear}
 .spread .legR{transform:rotate(calc(var(--spread,8deg) * -1));transition:transform .08s linear}
+:global([data-career-theme="title"]) .intro{background:radial-gradient(ellipse at 20% 0%,#5d472488,transparent 60%)}
+:global([data-career-theme="title"]) .action:hover{background:#f6dfa0}
+:global([data-career-theme="title"]) .overlayPanel{background:linear-gradient(160deg,#242015,#100f0d);border-color:var(--line)}
+:global([data-career-theme="title"]) .styleOption{background:var(--surface);border-color:var(--line)}
+:global([data-career-theme="title"]) .styleOption em,:global([data-career-theme="title"]) .styleChips .chipOn{background:var(--lime);border-color:var(--lime)}

@@ -236,17 +236,19 @@ describe("match lifecycle", () => {
   });
   it("clears the last match on a new season and accepts states saved without it", () => {
     const finished=complete(initialize(clubs[0].id,"season-end"));
-    expect(publicView(finished).lastMatch!.round).toBe(14);
+    expect(publicView(finished).lastMatch!.round).toBeGreaterThanOrEqual(14);
+    if (finished.playoffs?.celebrationPending) finished.playoffs.celebrationPending = false;
     expect(publicView(transition(finished,{type:"nextSeason",season:1,offerClubId:null})).lastMatch).toBeNull();
     const legacy=initialize(clubs[0].id,"legacy"); delete legacy.lastMatch;
     expect(publicView(legacy).lastMatch).toBeNull();
   });
   it("finishes once and preserves reputation and history when staying or moving", () => {
     const finished=complete(initialize(clubs[0].id,"career"));
-    expect(finished.results).toHaveLength(56); expect(finished.round).toBe(15);
+    expect(finished.results).toHaveLength(56); expect(finished.round).toBe(17);
     const standings=table(finished.results,finished.seed,finished.season);
     expect(standings.every(r=>r.played===14)).toBe(true);
     expect(standings.reduce((s,r)=>s+r.for,0)).toBe(standings.reduce((s,r)=>s+r.against,0));
+    if (finished.playoffs?.celebrationPending) finished.playoffs.celebrationPending = false;
     const next=transition(finished,{type:"nextSeason",season:1,offerClubId:null});
     expect(next.reputation).toBe(finished.reputation); expect(next.history).toHaveLength(1);
     expect(next.results).toEqual([]); expect(next.season).toBe(2); expect(publicView(next).confidence[clubs[0].id]).toBe(0);
@@ -272,7 +274,7 @@ it("rejects forged fields, NaN and invalid rounds at the command boundary",()=>{
   const wrap=(command:unknown)=>({requestId:"10000000-0000-4000-8000-000000000001",expectedVersion:0,command});
   expect(()=>parseRequest(wrap({type:"initialize",clubId:clubs[0].id,reputation:100}))).toThrow();
   expect(()=>parseRequest(wrap({type:"shoot",season:1,round:1,eventId:"x",direction:"left",precision:NaN}))).toThrow();
-  expect(()=>parseRequest(wrap({type:"auto",season:1,round:15}))).toThrow();
+  expect(()=>parseRequest(wrap({type:"auto",season:1,round:17}))).toThrow();
   expect(()=>parseRequest({...wrap({type:"auto",season:1,round:1}),userId:"forged"})).toThrow();
   expect(()=>parseRequest(wrap({type:"train",season:1,round:1,playerId:"p",scores:[1,2,3,4]}))).toThrow();
   expect(()=>parseRequest(wrap({type:"train",season:1,round:1,playerId:"p",scores:[1,2,3,4,101]}))).toThrow();

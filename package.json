@@ -32,6 +32,8 @@
     "test:career-cloud": "node --experimental-transform-types scripts/career-cloud.mjs",
     "test:career-cloud-browser": "node scripts/test-career-cloud-browser.mjs",
     "test:career-cloud-load": "node scripts/career-cloud-load.mjs",
+    "test:playoffs-integration": "node --experimental-transform-types scripts/playoffs-integration.mjs",
+    "test:career-playoffs": "node --experimental-transform-types scripts/test-career-playoffs.mjs",
     "test:career-minigames": "node --experimental-transform-types scripts/test-career-minigames.mjs"
   },
   "dependencies": {

@@ -13,6 +13,9 @@ import Previa from './previa';
 import StylePicker from './juegos/style-picker';
 import ClubCrest from './club-crest';
 import CareerCalendar from './career-calendar';
+import PlayoffBracket from './playoff-bracket';
+import ChampionCelebration from './champion-celebration';
+import { CareerLoading, useCareerTheme } from './career-theme';
 import { calendarDateLabel, fixtureDate } from '@/lib/career-calendar';
 
 function ClubMark({ club }: { club?: Club }) {
@@ -21,6 +24,7 @@ function ClubMark({ club }: { club?: Club }) {
 
 export default function CareerDashboard({ careerId, managerName, onSignOut }: { careerId: string; managerName: string; onSignOut: () => Promise<void> }) {
   const router = useRouter();
+  const { confirmTheme, theme } = useCareerTheme();
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
@@ -32,6 +36,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const autoAfterStart = useRef(false);
   const routeAfterSimulation = useRef(false);
   const game = snapshot?.game;
+  const titleTheme = game ? game.playoffTheme : theme === 'title';
   const club = snapshot?.clubs.find(c => c.id === game?.clubId);
   const clubById = (id: string) => snapshot?.clubs.find(c => c.id === id);
   const name = (id: string) => clubById(id)?.name ?? 'Club no disponible';
@@ -39,6 +44,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const lineupValid = Boolean(club && draft && validSelection(club, draft.value) && !draft.value.lineup.some(id => injured.includes(id)));
 
   function acceptSnapshot(data: GameSnapshot) {
+    confirmTheme(data.game?.playoffTheme ?? false);
     setSnapshot(data);
     if (!data.game) { setDraft(null); return; }
     const g = data.game, c = data.clubs.find(item => item.id === g.clubId);
@@ -62,6 +68,10 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     // The dashboard is keyed by career/user. Load once for that mounted identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (game?.phase === 'playing' && !pending && !busy) router.replace('/carrera/partido');
+  }, [game?.phase, pending, busy, router]);
 
   async function refresh() {
     if (lock.current) return;
@@ -131,12 +141,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     ? busy || message === 'Tu progreso quedó guardado.' ? '' : message
     : busy ? 'Conectando con tu carrera…' : message;
   if ((!snapshot && busy) || (game?.phase === 'playing' && !pending)) {
-    return <main className={`${styles.dashboard} ${styles.loadingScreen}`} aria-busy="true">
-      <div role="status" aria-live="polite">
-        <p className={styles.kicker}>CAMINO A LA GLORIA</p>
-        <p>{game?.phase === 'playing' ? 'Abriendo el partido…' : 'Cargando tu carrera…'}</p>
-      </div>
-    </main>;
+    return <CareerLoading/>;
   }
   const standings = (compact = false) => <>
     <div className={styles.tableWrap}>
@@ -160,9 +165,10 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
       <button className={styles.more} onClick={() => setTab('Tabla')}>Ver tabla completa ↗</button>
     </div> : <p className={styles.cupLegend}><span aria-hidden="true"/>Zona de clasificación a la copa</p>}
   </>;
-  const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>J{f.round}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
+  const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>{f.stage === 'final' ? 'F' : f.stage ? 'SF' : `J${f.round}`}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.neutral ? 'Cancha neutral' : f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
-  return <main className={`${styles.dashboard} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+  return <main data-career-theme={titleTheme ? "title" : undefined} className={`${styles.dashboard} ${titleTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+    {game?.playoffs?.celebrationPending && <ChampionCelebration club={club} season={game.season} disabled={disabled} message={message} onContinue={()=>void act({type:"celebrate",season:game.season})}/>}
     <div className={styles.content}><header className={styles.header}><div className={styles.manager}><ClubMark club={club}/><div><p className={styles.kicker}>CAMINO A LA GLORIA</p><strong>{managerName}</strong><p>{club?.name ?? 'Tu próxima oportunidad'}</p></div></div><div className={styles.summary}>{game && <><span>Temporada <b>{game.season}</b></span><span>Reputación <b>{game.reputation}</b></span><span>Posición <b>{overview?.standing?.rank ?? '—'}°</b></span></>}<button className="text-button" disabled={busy} onClick={() => { void onSignOut().catch(() => setMessage("No pudimos cerrar la sesión. Volvé a intentar.")); }}>Cerrar sesión</button></div></header>
     <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<button onClick={refresh} disabled={busy || pending !== null}>Actualizar ↻</button></nav>
     <div role="status" aria-live="polite" className={styles.feedback}>{statusMessage}{pending && !busy && <button className="button secondary" onClick={() => void act()}>Reintentar acción</button>}</div>
@@ -170,11 +176,11 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     {snapshot && !game && <article className={styles.card}><p className={styles.kicker}>EL PRIMER PASO</p><h1>Elegí tu club.</h1><p>Tu carrera comienza con uno de estos equipos.</p><div className={styles.clubChoices}>{snapshot.clubs.filter(c => c.tier === 'low').map(c => <button key={c.id} className="button secondary" disabled={disabled} onClick={() => void act({ type: 'initialize', clubId: c.id })}><ClubMark club={c}/>{c.name}</button>)}</div></article>}
     {game && tab === 'Central' && <>
       <div className={styles.board}>
-        <section className={`${styles.card} ${styles.nextMatch}`}><p className={styles.kicker}>{game.phase === 'finished' ? 'TEMPORADA COMPLETA' : `JORNADA ${game.round} · LIGA DE CARRERA`}</p><h1>{game.phase === 'finished' ? 'El próximo capítulo.' : game.phase === 'playing' ? 'El partido sigue.' : 'Próximo partido'}</h1>{next ? <><div className={styles.versus}><div><ClubMark club={clubById(next.home)}/><strong>{name(next.home)}</strong></div><span>VS</span><div><ClubMark club={clubById(next.away)}/><strong>{name(next.away)}</strong></div></div><p>{next.home === game.clubId ? 'Jugás de local' : 'Jugás de visitante'} · Temporada {game.season}</p><small>Fecha de carrera · {calendarDateLabel(fixtureDate(game.season, next.round))}</small></> : <p>Terminaste la temporada. Elegí dónde continuar tu carrera.</p>}</section>
+        <section className={`${styles.card} ${styles.nextMatch}`}><p className={styles.kicker}>{game.phase === 'finished' ? 'TEMPORADA COMPLETA' : game.playoffs ? `${game.round === 15 ? 'SEMIFINALES' : 'FINAL'} · PLAYOFFS DEL TORNEO` : `JORNADA ${game.round} · LIGA DE CARRERA`}</p><h1>{game.phase === 'finished' ? 'El próximo capítulo.' : game.phase === 'playing' ? 'El partido sigue.' : 'Próximo partido'}</h1>{next ? <><div className={styles.versus}><div><ClubMark club={clubById(next.home)}/><strong>{name(next.home)}</strong></div><span>VS</span><div><ClubMark club={clubById(next.away)}/><strong>{name(next.away)}</strong></div></div><p>{next.neutral ? 'Cancha neutral · Partido único' : next.home === game.clubId ? 'Jugás de local' : 'Jugás de visitante'} · Temporada {game.season}</p><small>Fecha de carrera · {calendarDateLabel(fixtureDate(game.season, next.round))}</small></> : <p>{game.playoffs?.champion ? `${name(game.playoffs.champion)} es el campeón del torneo. Elegí dónde continuar tu carrera.` : 'Terminaste la temporada. Elegí dónde continuar tu carrera.'}</p>}</section>
         <section className={styles.actions} aria-label="Acciones del partido"><button className={styles.play} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(false)}><span aria-hidden="true">▶</span><strong>{game.phase === 'playing' ? 'Continuar partido' : 'Jugar partido'}</strong><small>Resolvé las ocasiones</small></button><button className={styles.simulate} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(true)}><span aria-hidden="true">▶▶</span><strong>Simular partido</strong><small>Resolución automática</small></button></section>
         <section className={`${styles.card} ${styles.tableCard}`}><div className={styles.cardHeading}><h2>Tabla de posiciones</h2></div>{standings(true)}</section>
-        <section className={`${styles.card} ${styles.calendarCard}`}><div className={styles.cardHeading}><h2>Próximos encuentros</h2><span>CALENDARIO</span></div>{upcomingFixtures()}{game.phase === 'finished' && <p>Calendario de esta temporada completado.</p>}<button className={styles.more} onClick={() => setTab('Calendario')}>Ver temporada completa ↗</button></section>
-        <section className={`${styles.card} ${styles.progressCard}`}><p className={styles.kicker}>EL PULSO DEL CLUB</p><h2>{Math.round((game.confidence[game.clubId] ?? 0) * 100)}% <small>confianza</small></h2><meter className={styles.confidenceMeter} min={0} max={100} value={Math.round((game.confidence[game.clubId] ?? 0) * 100)} aria-label="Confianza del club"/><p>Objetivo: primeros {club?.target}</p>{game.lastMatch ? <p>Último resultado: {name(game.lastMatch.home)} {game.lastMatch.homeGoals} — {game.lastMatch.awayGoals} {name(game.lastMatch.away)}</p> : <p>Una temporada por construir.</p>}</section>
+        <section className={`${styles.card} ${styles.calendarCard}`}><div className={styles.cardHeading}><h2>{game.playoffs ? 'La fase decisiva' : 'Próximos encuentros'}</h2><span>{game.playoffs ? 'PLAYOFFS' : 'CALENDARIO'}</span></div>{game.playoffs ? <PlayoffBracket playoffs={game.playoffs} clubs={snapshot!.clubs} clubId={game.clubId}/> : upcomingFixtures()}{!game.playoffs && <>{game.phase === 'finished' && <p>Calendario de esta temporada completado.</p>}<button className={styles.more} onClick={() => setTab('Calendario')}>Ver temporada completa ↗</button></>}</section>
+        <section className={`${styles.card} ${styles.progressCard}`}><p className={styles.kicker}>EL PULSO DEL CLUB</p><h2>{Math.round((game.confidence[game.clubId] ?? 0) * 100)}% <small>confianza</small></h2><meter className={styles.confidenceMeter} min={0} max={100} value={Math.round((game.confidence[game.clubId] ?? 0) * 100)} aria-label="Confianza del club"/><p>Objetivo: primeros {club?.target}</p>{game.lastMatch ? <p>Último resultado: {name(game.lastMatch.home)} {game.lastMatch.homeGoals} — {game.lastMatch.awayGoals} {name(game.lastMatch.away)}{game.lastMatch.shootout && ` (penales ${game.lastMatch.shootout.home} — ${game.lastMatch.shootout.away})`}</p> : <p>Una temporada por construir.</p>}</section>
       </div>
       <div className={styles.supplementary} role="region" aria-label="Detalle del partido" tabIndex={0}>
       {game.phase === 'ready' && <Previa key={`${game.season}-${game.round}`} game={game} clubs={snapshot!.clubs} disabled={disabled} send={command => act(command)} saveError={pending?.command.type === 'train' ? message : undefined} retrySave={pending?.command.type === 'train' && !busy ? () => void act() : undefined} saving={busy}/>}
