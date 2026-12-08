@@ -9,8 +9,9 @@ export function emergencyKeeper(club: Club, training: Record<string, string>): s
   return [...keepers].sort((a, b) => b.saves - a.saves || a.id.localeCompare(b.id))[0].id;
 }
 
-export function protectedKeeper(club: Club, training: Record<string, string>, playerId: string): boolean {
-  const available = club.players.filter(player => player.position === "GK" && training[player.id] !== "injured");
+export function protectedKeeper(club: Club, training: Record<string, string>, playerId: string, otherTrainees: readonly string[] = []): boolean {
+  // A shared session must also leave a keeper outside the selected group.
+  const available = club.players.filter(player => player.position === "GK" && training[player.id] !== "injured" && !otherTrainees.includes(player.id));
   return available.length === 1 && available[0].id === playerId;
 }
 

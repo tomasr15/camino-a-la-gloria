@@ -1,5 +1,6 @@
 import { GameError } from "./model.ts";
 import type { Command, Direction, Formation, Tactic } from "./model.ts";
+import { TRAINED_PER_ROUND, TRAINING_DRILLS } from "./minigames.ts";
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new GameError("INVALID_INPUT", 400);
   return value as Record<string, unknown>;
@@ -44,9 +45,16 @@ export function parseCommand(input: unknown): Command {
     return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), eventId: text(c.eventId), quality: score(c.quality) };
   }
   if (c.type === "train") {
-    exactKeys(c, ["type", "season", "round", "playerId", "scores"]);
-    if (!Array.isArray(c.scores) || c.scores.length !== 5) throw new GameError("INVALID_INPUT", 400);
-    return { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), playerId: text(c.playerId), scores: c.scores.map(score) };
+    const group = "playerIds" in c;
+    exactKeys(c, ["type", "season", "round", group ? "playerIds" : "playerId", "scores"]);
+    if (!Array.isArray(c.scores) || c.scores.length !== TRAINING_DRILLS.length) throw new GameError("INVALID_INPUT", 400);
+    const base = { type: c.type, season: integer(c.season, 1, 10000), round: integer(c.round, 1, 16), scores: c.scores.map(score) } as const;
+    // Preserve the canonical legacy field order used to hash existing receipts.
+    if (!group) return { type: c.type, season: base.season, round: base.round, playerId: text(c.playerId), scores: base.scores };
+    if (!Array.isArray(c.playerIds) || c.playerIds.length < 1 || c.playerIds.length > TRAINED_PER_ROUND) throw new GameError("INVALID_INPUT", 400);
+    const playerIds = c.playerIds.map(id => text(id));
+    if (new Set(playerIds).size !== playerIds.length) throw new GameError("INVALID_INPUT", 400);
+    return { type: c.type, season: base.season, round: base.round, playerIds, scores: base.scores };
   }
   if (c.type === "prepare") {
     exactKeys(c, ["type", "season", "round", "activity", "quality"]);

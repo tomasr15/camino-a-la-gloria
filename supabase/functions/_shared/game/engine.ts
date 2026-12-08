@@ -80,14 +80,17 @@ export function transition(previous: GameState, command: Exclude<Command, { type
   if (command.round !== state.round) throw new GameError("STALE_ROUND");
   if (command.type === "train") {
     if (state.phase !== "ready") throw new GameError("ROUND_NOT_READY");
-    const player = getClub(state.clubId).players.find(p => p.id === command.playerId);
-    if (!player) throw new GameError("UNKNOWN_PLAYER", 400);
+    const club = getClub(state.clubId);
+    const playerIds = command.playerIds ?? [command.playerId];
+    if (playerIds.length < 1 || playerIds.length > TRAINED_PER_ROUND || new Set(playerIds).size !== playerIds.length) throw new GameError("INVALID_TRAINING", 400);
+    if (playerIds.some(id => !club.players.some(p => p.id === id))) throw new GameError("UNKNOWN_PLAYER", 400);
     if (command.scores.length !== 5 || command.scores.some(s => !Number.isFinite(s) || s < 0 || s > 100)) throw new GameError("INVALID_TRAINING", 400);
     const current = currentTraining(state);
-    if (protectedKeeper(getClub(state.clubId), current, player.id)) throw new GameError("LAST_AVAILABLE_KEEPER", 400);
-    if (current[player.id]) throw new GameError("ALREADY_TRAINED");
-    if (Object.keys(current).length >= TRAINED_PER_ROUND) throw new GameError("TRAINING_LIMIT");
-    state.training = { season: state.season, round: state.round, players: { ...current, [player.id]: trainingOutcome(command.scores) } };
+    if (playerIds.some(id => protectedKeeper(club, current, id, playerIds.filter(other => other !== id)))) throw new GameError("LAST_AVAILABLE_KEEPER", 400);
+    if (playerIds.some(id => current[id])) throw new GameError("ALREADY_TRAINED");
+    if (Object.keys(current).length + playerIds.length > TRAINED_PER_ROUND) throw new GameError("TRAINING_LIMIT");
+    const outcome = trainingOutcome(command.scores);
+    state.training = { season: state.season, round: state.round, players: { ...current, ...Object.fromEntries(playerIds.map(id => [id, outcome])) } };
     return state;
   }
   if (command.type === "prepare") {

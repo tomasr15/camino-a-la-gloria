@@ -76,7 +76,10 @@ try {
     version = 1;
     reject = 503;
     await dashboard();
+    await page.getByRole('button', { name: /^Entrenamiento/ }).click();
     await page.getByRole('button', { name: new RegExp(club.players.find(p => p.position === 'FWD').name) }).click();
+    await page.getByRole('button', { name: new RegExp(club.players.filter(p => p.position === 'FWD')[1].name) }).click();
+    await page.getByRole('button', { name: 'Iniciar entrenamiento', exact: true }).click();
     for (let i = 0; i < 80; i++) {
         if (await page.getByText('Guardando el entrenamiento…', { exact: true }).count())
             break;
@@ -98,8 +101,10 @@ try {
     await lostResponse;
     await dialog.getByRole('button', { name: 'Reintentar entrenamiento' }).click();
     await page.getByRole('button', { name: 'Volver al panel ▸' }).click();
-    if (Object.keys(state.training.players).length !== 1 || version !== 2)
-        throw new Error('Training must commit once');
+    if (Object.keys(state.training.players).length !== 2 || version !== 2)
+        throw new Error('Both training outcomes must commit once');
+    if (new Set(Object.values(state.training.players)).size !== 1)
+        throw new Error('Both players must receive the shared outcome');
     state = transition(initialize(club.id, seed), { type: 'start', season: 1, round: 1, formation: '4-4-2', tactic: 'balanced', lineup: bestLineup(club, '4-4-2') });
     state = transition(state, { type: 'auto', season: 1, round: 1 });
     version++;

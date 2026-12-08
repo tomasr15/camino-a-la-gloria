@@ -89,4 +89,25 @@ describe("game HTTP boundary",()=>{
     const response=await handler(new Request("https://api.example/game",{method:"POST",headers:{"authorization":"Bearer valid","content-type":"application/json"},body:JSON.stringify({requestId:crypto.randomUUID(),expectedVersion:0,command:{type:"initialize",clubId:clubs[0].id}})}));
     expect(response.status).toBe(503);expect(JSON.stringify(await response.json())).not.toContain("db failed");
   });
+  it("saves both training outcomes once and replays the whole session after a lost response",async()=>{
+    const state=initialize(clubs[0].id,"shared-http");
+    const {handler,request,snapshot}=setup(state);
+    const ids=clubs[0].players.filter(p=>p.position!=="GK").slice(0,2).map(p=>p.id);
+    const decision={requestId:crypto.randomUUID(),expectedVersion:1,command:{type:"train",season:1,round:1,playerIds:ids,scores:[90,90,90,90,90]}};
+    const first=await handler(request(decision));
+    expect(first.status).toBe(200);
+    const saved=await first.json();
+    expect(saved.game.training).toEqual(Object.fromEntries(ids.map(id=>[id,"fit"])));
+    const replay=await (await handler(request(decision))).json();
+    expect(replay.replayed).toBe(true);
+    expect(replay.game.training).toEqual(saved.game.training);
+    expect(snapshot().version).toBe(2);
+  });
+  it("rejects a bad second trainee without saving the first",async()=>{
+    const state=initialize(clubs[0].id,"shared-atomic");
+    const {handler,request,snapshot}=setup(state);
+    const response=await handler(request({requestId:crypto.randomUUID(),expectedVersion:1,command:{type:"train",season:1,round:1,playerIds:[clubs[0].players[2].id,"unknown"],scores:[90,90,90,90,90]}}));
+    expect(response.status).toBe(400);
+    expect(snapshot()).toEqual({state,version:1});
+  });
 });
