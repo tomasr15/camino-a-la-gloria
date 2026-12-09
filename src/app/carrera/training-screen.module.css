@@ -32,7 +32,7 @@
 .heroHeading p { margin: 12px 0 0; font-size: 17px; color: #e1e4dc; }
 .previewSelection { display: grid; gap: 12px; max-width: 410px; margin: 62px 0 36px; }
 .selectedPlayer, .emptySelection { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border: 1px solid #a1ac9080; border-radius: 6px; background: #0f1c15b8; min-height: 78px; }
-.selectedPlayer > svg, .emptySelection > svg { flex: 0 0 36px; width: 36px; height: 44px; }
+.selectedPhoto, .emptySelection > svg { flex: 0 0 36px; width: 36px; height: 44px; }
 .selectedPlayer > div { border-left: 1px solid #a1ac90; padding-left: 18px; min-width: 0; }
 .selectedPlayer strong { display: block; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
 .selectedPlayer p { margin: 4px 0 0; color: #d3dacb; font-size: 12px; line-height: 1.4; }
@@ -101,7 +101,7 @@
 .heroHeading p { margin-top: 8px; font-size: 15px; }
 .previewSelection { margin: clamp(12px, 3dvh, 30px) 0 16px; gap: 10px; }
 .selectedPlayer, .emptySelection { min-height: 62px; padding: 10px 16px; }
-.selectedPlayer > svg, .emptySelection > svg { width: 30px; height: 36px; flex-basis: 30px; }
+.selectedPhoto, .emptySelection > svg { width: 30px; height: 36px; flex-basis: 30px; }
 .selectedPlayer strong { font-size: 18px; }
 .start { flex-shrink: 0; min-height: 48px; padding-block: 10px; margin-top: auto; }
 .legend { margin-top: 0; padding: 12px 18px; gap: 12px 16px; }
@@ -119,7 +119,7 @@
   .heroHeading > svg { flex-basis: 44px; width: 44px; height: 48px; }
   .previewSelection { margin: 12px 0; gap: 8px; }
   .selectedPlayer, .emptySelection { min-height: 50px; padding: 7px 12px; }
-  .selectedPlayer > svg, .emptySelection > svg { width: 25px; height: 30px; flex-basis: 25px; }
+  .selectedPhoto, .emptySelection > svg { width: 25px; height: 30px; flex-basis: 25px; }
   .selectedPlayer strong { font-size: 16px; }
   .start { min-height: 40px; font-size: 17px; }
   .legend { padding-block: 9px; }
@@ -143,7 +143,7 @@
   .heroHeading p { font-size: 11px; margin-top: 4px; }
   .previewSelection { margin: 10px 0; gap: 6px; max-width: none; }
   .selectedPlayer, .emptySelection { min-height: 44px; gap: 12px; padding: 6px 10px; }
-  .selectedPlayer > svg, .emptySelection > svg { flex-basis: 22px; width: 22px; height: 28px; }
+  .selectedPhoto, .emptySelection > svg { flex-basis: 22px; width: 22px; height: 28px; }
   .selectedPlayer > div { padding-left: 12px; }
   .selectedPlayer strong { font-size: 14px; }
   .selectedPlayer p, .selectedPlayer small { font-size: 10px; margin-top: 2px; }
@@ -165,7 +165,7 @@
   .heroHeading p { font-size: 10px; margin-top: 3px; }
   .previewSelection { margin: 6px 0; gap: 4px; }
   .selectedPlayer, .emptySelection { min-height: 36px; padding: 4px 8px; gap: 8px; }
-  .selectedPlayer > svg, .emptySelection > svg { flex-basis: 20px; width: 20px; height: 24px; }
+  .selectedPhoto, .emptySelection > svg { flex-basis: 20px; width: 20px; height: 24px; }
   .selectedPlayer > div { padding-left: 8px; }
   .selectedPlayer strong { font-size: 12px; }
   .selectedPlayer p, .selectedPlayer small { font-size: 9px; }
@@ -203,7 +203,7 @@
   .heroHeading p { font-size: 13px; margin-top: 8px; }
   .previewSelection { margin: 30px 0 20px; gap: 10px; }
   .selectedPlayer, .emptySelection { min-height: 62px; gap: 12px; padding: 10px 12px; }
-  .selectedPlayer > svg, .emptySelection > svg { flex-basis: 28px; width: 28px; height: 34px; }
+  .selectedPhoto, .emptySelection > svg { flex-basis: 28px; width: 28px; height: 34px; }
   .selectedPlayer > div { padding-left: 12px; }
   .selectedPlayer strong { font-size: 17px; }
   .selectedPlayer p, .selectedPlayer small { font-size: 11px; }
@@ -221,3 +221,6 @@
   .heroHeading > div { padding-left: 10px; }
   .heroHeading h2 { font-size: 27px; }
 }
+
+.playerPhoto { width: 32px; height: 32px; flex-basis: 32px; border-radius: 4px; background: #1c2b20; }
+.selectedPhoto { border-radius: 4px; background: #1c2b20; }

@@ -11,6 +11,7 @@ import Overlay from './juegos/overlay';
 import styles from './career-dashboard.module.css';
 import j from './juegos/juegos.module.css';
 import TrainingScreen from './training-screen';
+import OfficeScreen from './office-screen';
 
 const STATUS = { fit: 'En forma: +6 de ataque en el partido', normal: 'Entrenó normal', injured: 'Lesionado: se pierde esta fecha' } as const;
 const POS: Record<string, string> = { GK: 'ARQ', DEF: 'DEF', MID: 'MED', FWD: 'DEL' };
@@ -21,7 +22,7 @@ function offered(season: number, round: number) {
   return [0, 1, 2].map(i => PREP_GAMES[(start + i * 4) % PREP_GAMES.length]);
 }
 
-export default function Previa({ game, clubs, disabled, send, saveError, retrySave, saving, section }: { game: View; clubs: Club[]; disabled: boolean; send: (command: Command) => Promise<void>; saveError?: string; retrySave?: () => void; saving?: boolean; section?: 'training' | 'office' }) {
+export default function Previa({ game, clubs, disabled, send, saveError, retrySave, saving, section, onReturnToCentral }: { game: View; clubs: Club[]; disabled: boolean; send: (command: Command) => Promise<void>; saveError?: string; retrySave?: () => void; saving?: boolean; section?: 'training' | 'office'; onReturnToCentral: () => void }) {
   const club = clubs.find(c => c.id === game.clubId)!;
   const next = game.calendar.find(f => f.round === game.round && (f.home === game.clubId || f.away === game.clubId));
   const rivalId = next ? (next.home === game.clubId ? next.away : next.home) : club.id;
@@ -63,6 +64,14 @@ export default function Previa({ game, clubs, disabled, send, saveError, retrySa
   if (section === 'training') return <>
     <TrainingScreen game={game} club={club} disabled={disabled} onStart={playerIds => { setTrainees(playerIds); setScores([]); }}/>
     {trainingOverlay}
+  </>;
+
+  if (section === 'office') return <>
+    <OfficeScreen game={game} activities={offered(game.season, game.round)} disabled={disabled} activity={activity} saving={Boolean(prepResult)}
+      onSelect={value => { setActivity(value); setPrepResult(null); }} onReturnToCentral={onReturnToCentral}/>
+    {!game.preparation && activity && !prepResult && <Overlay title="Oficina del DT" subtitle={GAMES.prep[activity].name}>
+      <Stage key={activity} group="prep" id={activity} ctx={ctx()} onResult={onPrep}/>
+    </Overlay>}
   </>;
 
   return <section className={`${styles.card} ${styles.encounter}`} aria-label={section === 'office' ? 'Oficina del DT' : 'Previa de la fecha'}>

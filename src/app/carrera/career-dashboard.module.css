@@ -480,6 +480,29 @@
 }
 
 /* Training owns its viewport; the roster is the only scrolling panel. */
+.officeScreen .content { height: 100dvh; min-height: 0; padding-block: 10px; display: flex; flex-direction: column; gap: 8px; }
+.officeScreen .header, .officeScreen .nav, .officeScreen .footer { flex-shrink: 0; margin-block: 0; }
+.officeScreen .feedback { flex-shrink: 0; min-height: 0; margin: 0; }
+.officeScreen .feedback:empty { display: none; }
+.officeScreen .footer { font-size: 10px; line-height: 1.4; }
+.officeView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.officeView > .backToCentral { align-self: flex-start; flex-shrink: 0; padding-block: 8px; }
+.officeView > section { flex: 1; min-height: 0; }
+@media (max-width: 1099px) and (min-width: 761px) {
+  .officeScreen .content { padding: 8px 16px; }
+  .officeScreen .manager { gap: 10px; }
+  .officeScreen .manager strong { font-size: 18px; }
+  .officeScreen .manager .clubMark { width: 34px; height: 38px; }
+  .officeScreen .summary { gap: 12px; font-size: 10px; }
+  .officeScreen .summary b { font-size: 16px; margin-top: 2px; }
+  .officeScreen .nav { flex-wrap: nowrap; }
+  .officeScreen .nav button { padding: 8px 10px; font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  .officeScreen .content { height: auto; min-height: 100dvh; }
+  .officeView, .officeView > section { flex: auto; }
+}
+
 .trainingScreen .content { height: 100dvh; min-height: 0; padding-block: 10px; display: flex; flex-direction: column; gap: 6px; }
 .trainingScreen .header, .trainingScreen .nav, .trainingScreen .footer { flex-shrink: 0; margin-block: 0; }
 .trainingScreen .feedback { flex-shrink: 0; min-height: 0; margin: 0; }

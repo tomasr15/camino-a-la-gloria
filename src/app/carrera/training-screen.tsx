@@ -5,16 +5,10 @@ import type { Club, Player, Position } from '../../../supabase/functions/_shared
 import { protectedKeeper, TRAINED_PER_ROUND, TRAINING_DRILLS } from '../../../supabase/functions/_shared/game/minigames';
 import CareerActionIcon from './career-action-icon';
 import s from './training-screen.module.css';
+import PlayerPhoto, { TrainingBib as Bib } from './player-photo';
 
 const POS: Record<Position, string> = { GK: 'ARQ', DEF: 'DEF', MID: 'MED', FWD: 'DEL' };
 const STATUS = { fit: 'En forma', normal: 'Entrenamiento normal', injured: 'Lesionado: se pierde esta fecha' };
-
-function Bib() {
-  return <svg viewBox="0 0 48 56" fill="none" aria-hidden="true" focusable="false">
-    <path d="M15 4c0 7 18 7 18 0l8 3c-3 11-2 14 3 20v25H4V27c5-6 6-9 3-20l8-3Z" fill="#4a86bb" stroke="#9dc4e1" strokeWidth="1.5"/>
-    <path d="M15 4c0 8 18 8 18 0M11 27v19m26-19v19M9 48h30" stroke="#2d587c" strokeWidth="1.5"/>
-  </svg>;
-}
 
 function PlayerStats({ player }: { player: Player }) {
   return <>ATA {player.attack} · DEF {player.defense}{player.position === 'GK' && <> · ARQ {player.saves}</>}</>;
@@ -59,6 +53,7 @@ export default function TrainingScreen({ game, club, disabled, onStart }: { game
             const checked = selected.some(p => p.id === player.id);
             return <li key={player.id}><button type="button" className={`${s.player} ${checked ? s.selected : ''}`} aria-pressed={checked} disabled={unavailable(player) || (!checked && count + selected.length >= TRAINED_PER_ROUND)} onClick={() => setSelectedIds(ids => checked ? ids.filter(id => id !== player.id) : [...ids.filter(id => !trained[id]), player.id])}>
               <span className={s.position}>{POS[player.position]}</span>
+              <PlayerPhoto player={player} className={s.playerPhoto}/>
               <span className={s.playerInfo}><strong>{player.name}</strong><small>{status ? STATUS[status] : reserved ? 'Reservado para el partido' : <PlayerStats player={player}/>}</small></span>
               <span className={s.selectionMark} aria-hidden="true">{checked || status ? '✓' : ''}</span>
             </button></li>;
@@ -72,7 +67,7 @@ export default function TrainingScreen({ game, club, disabled, onStart }: { game
         <div className={s.heroHeading}><CareerActionIcon kind="training"/><div><h2>Sesión de<br/> entrenamiento</h2><p>{TRAINING_DRILLS.length} ejercicios · una sola sesión</p></div></div>
         <div className={s.previewSelection} aria-live="polite">
           {previewPlayers.length ? previewPlayers.map(player => <div className={s.selectedPlayer} key={player.id}>
-            <Bib/><div><strong>{player.name}</strong><p>{POS[player.position]} · <PlayerStats player={player}/></p>{trained[player.id] && <small>{STATUS[trained[player.id]]}</small>}</div>
+            <PlayerPhoto player={player} className={s.selectedPhoto}/><div><strong>{player.name}</strong><p>{POS[player.position]} · <PlayerStats player={player}/></p>{trained[player.id] && <small>{STATUS[trained[player.id]]}</small>}</div>
           </div>) : <div className={s.emptySelection}><Bib/><p>Seleccioná uno o dos jugadores del plantel.</p></div>}
         </div>
         <button className={s.start} type="button" disabled={!canStart} onClick={() => { if (canStart) onStart(selected.map(player => player.id)); }}>Iniciar entrenamiento <span aria-hidden="true">›</span></button>

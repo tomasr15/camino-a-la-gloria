@@ -1,0 +1,52 @@
+{
+  "generator": "Built-in image_gen",
+  "date": "2026-12-08",
+  "purpose": "Decorative photographs for existing Office activities; not game data.",
+  "assets": [
+    {
+      "id": "plantel",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. An empty football locker room with dark wooden cubbies, a few plain muted green training tops, wooden benches, folded towels and a tactical whiteboard showing only a simple pitch outline. Daylight enters from a high window.",
+      "path": "public/images/office/plantel.webp"
+    },
+    {
+      "id": "fichaje",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. A closed dark leather scouting folder on a football director's wooden desk, with anonymous contract papers and a simple pen beside it; a softly blurred empty office chair and daylight window behind. Any print on papers is too small and defocused to read.",
+      "path": "public/images/office/fichaje.webp"
+    },
+    {
+      "id": "conferencia",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. An empty small football press conference room: three slim microphones on a wood-fronted table, three empty chairs, generic dark green wall behind, foreground press seating softly out of focus. No sponsor boards or readable labels.",
+      "path": "public/images/office/conferencia.webp"
+    },
+    {
+      "id": "trivia",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. A football club archive desk with a few well-used plain-spined football reference books, an old unbranded football and a notebook, wooden shelves and soft window light. No readable writing. Quiet editorial still life, not a classroom.",
+      "path": "public/images/office/trivia.webp"
+    },
+    {
+      "id": "memotest",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. An overhead editorial photograph of neatly folded plain football shirts arranged in a tidy two-by-three grid on a dark wooden locker-room bench. Muted navy, dark burgundy and cream fabrics, no logos, names, numbers or text. Clear distinct shirt shapes and realistic woven fabric.",
+      "path": "public/images/office/memotest.webp"
+    },
+    {
+      "id": "adivina",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. A close photographic crop of an anonymous adult football trainee's torso, from neck to waist, wearing a plain navy training bib over a neutral shirt, standing on a football training pitch. Head completely outside frame, no identifiable face. Blurred green field and goal behind. No logos, text or numbers.",
+      "path": "public/images/office/adivina.webp"
+    },
+    {
+      "id": "pronostico",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. View from a small empty football stadium press box overlooking a real football pitch, foreground desk with an open blank match notebook and pen. Focus on the notebook and pitch, naturally hazy late-afternoon daylight, no readable scoreboard or text.",
+      "path": "public/images/office/pronostico.webp"
+    },
+    {
+      "id": "sopa",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. An overhead close-up photograph of a pencil resting diagonally beside a small paper word-search grid on a football coach's desk, a blurred dark training lanyard nearby. The tiny printed letters form an incidental background texture, not a title or readable words. Soft side daylight, realistic paper.",
+      "path": "public/images/office/sopa.webp"
+    },
+    {
+      "id": "ojeo",
+      "prompt": "Create a single photorealistic editorial photograph for a football manager videogame activity card, landscape 3:2 composition, no UI or text overlays. Real modest professional football facilities, understated dark green/charcoal atmosphere, soft natural daylight, believable materials, realistic photography, subtle shallow depth of field. Generic for every club: no brand names, no identifiable people, no club logos, no watermarks, no flashy lime or artificial glows. Fill the entire rectangular image; no frame, border or collage. Main objects centered with comfortable cropping room for a wide card. A football scout's clipboard and binoculars resting on a bench beside a chain-link fence overlooking an empty youth academy training ground with cones and small goals in the distance. Late afternoon natural light, no people and no readable documents.",
+      "path": "public/images/office/ojeo.webp"
+    }
+  ]
+}

@@ -92,8 +92,8 @@ try {
   await office().click();
   await page.getByRole('region', { name: 'Oficina del DT', exact: true }).waitFor();
   assert.equal(await page.getByRole('heading', { name: /^Entrenamiento/ }).count(), 0);
-  assert.equal(await page.locator('[class*="prepChoices"] button').count(), 3, 'Existing offered activities remain available');
-  await page.locator('[class*="prepChoices"] button').first().click();
+  assert.equal(await page.locator('[data-office-activity]').count(), 3, 'Existing offered activities remain available');
+  await page.locator('[data-office-activity]').first().getByRole('button', { name: /^Iniciar actividad:/ }).click();
   await page.getByRole('dialog', { name: 'Oficina del DT', exact: true }).waitFor();
   assert.equal(commands.length, 0, 'Opening office does not commit game decisions');
   await page.reload();
@@ -109,8 +109,9 @@ try {
   assert.match(await office().innerText(), /0 actividades disponibles/);
   assert.match(await office().innerText(), /Lectura 81\s+Temple 77\s+Liderazgo 85/);
   await office().click();
-  await page.getByText(/^Hecho:/).waitFor();
-  await page.getByRole('button', { name: '← Volver a Central', exact: true }).click();
+  const result = page.getByRole('dialog', { name: 'Actividad completada', exact: true });
+  await result.waitFor();
+  await result.getByRole('button', { name: 'Volver a Central', exact: true }).click();
   state = transition(state, { type: 'start', season: 1, round: 1, formation: '4-4-2', tactic: 'balanced', lineup: bestLineup(getClub(state.clubId), '4-4-2') });
   state = transition(state, { type: 'auto', season: 1, round: 1 });
   await refresh();

@@ -57,6 +57,8 @@ jobs:
       - run: npm run test:career-browser
       - run: npm run test:central-navigation
       - run: npm run test:training-screen
+      - run: npm run test:office-screen
+      - run: npm run test:player-photos
       - run: npm run test:career-resilience
       - run: npm run test:career-minigames
       - run: npm run test:career-playoffs
