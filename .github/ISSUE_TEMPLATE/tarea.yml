@@ -1,0 +1,20 @@
+name: Tarea
+description: Trabajo planificado del tablero.
+body:
+  - type: input
+    id: responsable
+    attributes:
+      label: Responsable propuesto
+    validations:
+      required: true
+  - type: input
+    id: fecha
+    attributes:
+      label: Fecha
+  - type: textarea
+    id: aceptacion
+    attributes:
+      label: Criterios de aceptación
+      description: Qué tiene que poder mostrarse para darla por terminada.
+    validations:
+      required: true

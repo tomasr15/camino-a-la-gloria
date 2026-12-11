@@ -62,3 +62,18 @@ jobs:
       - run: npm run test:career-resilience
       - run: npm run test:career-minigames
       - run: npm run test:career-playoffs
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Fails on high or critical advisories in any dependency, including dev tools.
+      - run: npm audit --audit-level=high
+      - name: Revisar workflows con actionlint
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color -shellcheck=
