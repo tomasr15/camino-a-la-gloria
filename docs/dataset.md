@@ -50,9 +50,19 @@ node scripts/import-dataset.mjs
 
 Las respuestas se guardan en `.cache/api-football/`, también ignorado; repetir la importación no consume cupo. La importación completa usa unos 80 pedidos.
 
+## Condiciones de uso de API-Football
+
+Revisadas el 11/12/2026 en https://www.api-football.com/terms (versión del 21/05/2025, bajo ley francesa).
+
+- **Uso permitido:** el proveedor entrega los datos para crear proyectos propios, como aplicaciones, sitios web o juegos, y prohíbe revenderlos o usarlos con fines ilegales. Camino a la Gloria es un proyecto académico sin fines comerciales, no vende ni redistribuye el servicio y cita la fuente.
+- **Escudos y fotos:** se entregan solo para identificar ligas, equipos, jugadores y estadios, y no consumen cupo. Es el uso que les da la interfaz. API-Football no es dueño de esas imágenes: los derechos son de clubes, ligas y federaciones, y la responsabilidad de su uso es de quien las muestra.
+- **Sin licencia de publicación:** los términos aclaran que no otorgan licencia para publicar los datos; cualquier permiso debe pedirse a los titulares de los derechos. El repositorio publica un recorte acotado (8 clubes, una temporada) con fines académicos. Un uso comercial o masivo requeriría pedir esa autorización.
+- **Cuenta y clave:** la cuenta es individual y no puede compartirse, ni se pueden abrir varias cuentas para sumar cupo gratis. La clave vive solo en el `.env` de quien importa y nunca se commitea; el resto del equipo no la necesita, porque el juego no consulta al proveedor.
+- **Límites de pedidos:** exceder el límite por minuto puede suspender la cuenta. El importador usa caché y una importación completa consume unos 80 pedidos.
+- **Reclamos:** ante un reclamo de un titular de derechos, el proveedor puede suspender la cuenta. Eso afecta la importación, no la app desplegada.
+
 ## Límites
 
-- Pendiente revisar las condiciones de uso de API-Football sobre la publicación de nombres en un repositorio público.
 - Las partidas guardadas con `cp2-synthetic-v1` dejan de ser válidas (`UNSUPPORTED_GAME_VERSION`); la migración `20261028000100_dataset_real.sql` solo acepta el dataset real.
-- Escudos: cada club guarda la URL de su escudo oficial en API-Football (`media.api-sports.io`). Las imágenes se cargan desde el proveedor y no se copian al repositorio; si una no carga, la interfaz muestra las iniciales del club. El proyecto es puramente académico.
+- Escudos: cada club guarda la URL de su escudo oficial en API-Football (`media.api-sports.io`). Las imágenes se cargan desde el proveedor y no se copian al repositorio; si una no carga, la interfaz muestra las iniciales del club. Ver «Condiciones de uso de API-Football».
 - Fotos de jugadores: Equipo y Entrenamiento usan `https://media.api-sports.io/football/players/{player_id}.png`. El identificador del proveedor ya forma parte de cada ID `apf-{club_id}-{player_id}` del dataset; no se modifican IDs, estadísticas ni partidas. Las miniaturas se cargan directamente, sin clave de API y con carga diferida. Mientras cargan, si fallan o si el ID no corresponde al proveedor, se muestra una silueta en Equipo y una pechera azul en Entrenamiento, conservando el mismo espacio. Las fotos externas pueden cambiar o faltar; no se garantiza que su camiseta coincida con el plantel histórico de 2024.
