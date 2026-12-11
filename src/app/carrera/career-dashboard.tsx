@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Club, Command, Selection } from '../../../supabase/functions/_shared/game/model';
 import { careerOverview, GameRequestError, readSettledGame, sendDecision, type Decision, type GameSnapshot } from '@/lib/career-game';
@@ -19,6 +18,7 @@ import { CareerLoading, useCareerTheme } from './career-theme';
 import { calendarDateLabel, fixtureDate } from '@/lib/career-calendar';
 import { TRAINED_PER_ROUND } from '../../../supabase/functions/_shared/game/minigames';
 import CareerActionIcon from './career-action-icon';
+import CareerTutorial from './career-tutorial';
 
 function ClubMark({ club }: { club?: Club }) {
   return <ClubCrest club={club} className={styles.clubMark} label={`Distintivo de ${club?.name ?? 'club'}`}/>;
@@ -31,12 +31,16 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<Decision | null>(null);
+  const pendingRef = useRef<Decision | null>(null);
+  pendingRef.current = pending;
   const [tab, setTab] = useState('Central');
   const [draft, setDraft] = useState<{ key: string; value: Selection; persisted: boolean } | null>(null);
   const lock = useRef(false);
   const alive = useRef(true);
   const autoAfterStart = useRef(false);
   const routeAfterSimulation = useRef(false);
+  const [refreshes, setRefreshes] = useState(0);
+  const [tutorial, setTutorial] = useState(false);
   const game = snapshot?.game;
   const titleTheme = game ? game.playoffTheme : theme === 'title';
   const club = snapshot?.clubs.find(c => c.id === game?.clubId);
@@ -78,10 +82,20 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   async function refresh() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setMessage('');
-    try { const data = await readSettledGame(getSupabase()!); if (alive.current) acceptSnapshot(data); }
+    try { const data = await readSettledGame(getSupabase()!); if (alive.current) { acceptSnapshot(data); setRefreshes(count => count + 1); } }
     catch (error) { if (alive.current) setMessage(error instanceof Error ? error.message : 'No pudimos actualizar.'); }
     finally { lock.current = false; if (alive.current) setBusy(false); }
   }
+
+  // Without a manual refresh button, coming back to the tab rereads the saved career.
+  const refreshOnReturn = useRef(refresh);
+  refreshOnReturn.current = refresh;
+  useEffect(() => {
+    const onReturn = () => { if (document.visibilityState === 'visible' && !pendingRef.current) void refreshOnReturn.current(); };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => { window.removeEventListener('focus', onReturn); document.removeEventListener('visibilitychange', onReturn); };
+  }, []);
 
   async function act(command?: Command, simulate = false) {
     if (!snapshot || lock.current) return;
@@ -100,6 +114,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
           continue;
         }
         autoAfterStart.current = false;
+        if (decision.command.type === 'initialize') setTutorial(true);
         setMessage(receipt.game?.phase === 'playing' ? 'El partido está en curso.' : 'Tu progreso quedó guardado.');
         if (decision.command.type === 'start' || (decision.command.type === 'shoot' && receipt.game?.phase === 'playing')) router.push('/carrera/partido');
         if (routeAfterSimulation.current && decision.command.type === 'auto' && receipt.game?.phase !== 'playing') { routeAfterSimulation.current = false; router.push('/carrera/partido'); }
@@ -169,10 +184,10 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   </>;
   const upcomingFixtures = () => <ol className={styles.fixtures}>{overview?.fixtures.filter(f => f.round >= (game?.round ?? 1)).slice(0, 3).map(f => { const result = game?.results.find(r => r.id === f.id); return <li key={f.id}><span className={styles.round}>{f.stage === 'final' ? 'F' : f.stage ? 'SF' : `J${f.round}`}</span><ClubMark club={clubById(f.home === game?.clubId ? f.away : f.home)}/><div><strong>{name(f.home === game?.clubId ? f.away : f.home)}</strong><small>{f.neutral ? 'Cancha neutral' : f.home === game?.clubId ? 'Local' : 'Visitante'} · {calendarDateLabel(fixtureDate(game!.season, f.round))}</small></div><span>{result ? `${result.homeGoals} — ${result.awayGoals}` : 'Por jugar'}</span></li>; })}</ol>;
 
-  return <main data-career-theme={titleTheme ? "title" : undefined} className={`${styles.dashboard} ${titleTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Entrenamiento' ? styles.trainingScreen : ''} ${tab === 'Oficina del DT' ? styles.officeScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
+  return <main aria-busy={busy} data-refreshes={refreshes} data-career-theme={titleTheme ? "title" : undefined} className={`${styles.dashboard} ${titleTheme ? styles.titleTheme : ""} ${tab === 'Calendario' ? styles.calendarScreen : ''} ${tab === 'Tabla' ? styles.standingsScreen : ''} ${tab === 'Entrenamiento' ? styles.trainingScreen : ''} ${tab === 'Oficina del DT' ? styles.officeScreen : ''} ${tab === 'Central' && game && game.phase !== 'playing' ? styles.singleScreen : ''}`}>
     {game?.playoffs?.celebrationPending && <ChampionCelebration club={club} season={game.season} disabled={disabled} message={message} onContinue={()=>void act({type:"celebrate",season:game.season})}/>}
     <div className={styles.content}><header className={styles.header}><div className={styles.manager}><ClubMark club={club}/><div><p className={styles.kicker}>CAMINO A LA GLORIA</p><strong>{managerName}</strong><p>{club?.name ?? 'Tu próxima oportunidad'}</p></div></div><div className={styles.summary}>{game && <><span>Temporada <b>{game.season}</b></span><span>Reputación <b>{game.reputation}</b></span><span>Posición <b>{overview?.standing?.rank ?? '—'}°</b></span></>}<button className="text-button" disabled={busy} onClick={() => { void onSignOut().catch(() => setMessage("No pudimos cerrar la sesión. Volvé a intentar.")); }}>Cerrar sesión</button></div></header>
-    <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<button onClick={refresh} disabled={busy || pending !== null}>Actualizar ↻</button></nav>
+    <nav className={styles.nav} aria-label="Modo Carrera">{['Central', 'Equipo', 'Tabla', 'Calendario', 'Ajustes'].map(item => <button key={item} onClick={() => setTab(item)} aria-current={tab === item ? 'page' : undefined}>{item}</button>)}<span className={styles.saveState} aria-hidden="true">{pending ? 'Acción sin confirmar' : busy ? 'Guardando…' : '✓ Tu progreso quedó guardado'}</span></nav>
     <div role="status" aria-live="polite" className={styles.feedback}>{statusMessage}{pending && !busy && <button className="button secondary" onClick={() => void act()}>Reintentar acción</button>}</div>
     {!snapshot && !busy && <article className={styles.card}><h1>La carrera te espera.</h1><p>No pudimos recuperar el estado del juego.</p><button className="button" onClick={refresh}>Volver a intentar</button></article>}
     {snapshot && !game && <article className={styles.card}><p className={styles.kicker}>EL PRIMER PASO</p><h1>Elegí tu club.</h1><p>Tu carrera comienza con uno de estos equipos.</p><div className={styles.clubChoices}>{snapshot.clubs.filter(c => c.tier === 'low').map(c => <button key={c.id} className="button secondary" disabled={disabled} onClick={() => void act({ type: 'initialize', clubId: c.id })}><ClubMark club={c}/>{c.name}</button>)}</div></article>}
@@ -207,8 +222,8 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     {game && tab === 'Tabla' && <section className={`${styles.card} ${styles.standingsPanel}`}><h1>La clasificación.</h1>{standings()}<p className="fine">Desempate: puntos, diferencia de gol, goles a favor, victorias y sorteo persistido del motor.</p></section>}
     {game && snapshot && tab === 'Calendario' && <CareerCalendar key={`${game.season}:${game.clubId}`} game={game} clubs={snapshot.clubs}/>}
     {game && club && draft && tab === 'Equipo' && <TeamEditor club={club} injured={injured} selection={draft.value} disabled={disabled || game.phase !== 'ready'} persisted={draft.persisted} onChange={editSelection}/>}
-    {tab === 'Ajustes' && <section className={styles.card}><p className={styles.kicker}>AJUSTES</p><h1>Así se ven tus jugadores.</h1><p>Elegí cómo se dibujan los jugadores en los minijuegos. Se guarda en este navegador y podés cambiarlo cuando quieras.</p><StylePicker club={club}/></section>}
-    <footer className={styles.footer}><Link href="/">← Inicio</Link></footer>
+    {tab === 'Ajustes' && <section className={styles.card}><p className={styles.kicker}>AJUSTES</p><h1>Así se ven tus jugadores.</h1><p>Elegí cómo se dibujan los jugadores en los minijuegos. Se guarda en este navegador y podés cambiarlo cuando quieras.</p><StylePicker club={club}/><p>¿Querés repasar cómo se juega?</p><button type="button" className="button secondary" onClick={() => setTutorial(true)}>Ver tutorial</button></section>}
+    {tutorial && <CareerTutorial onClose={() => setTutorial(false)}/>}
     </div>
   </main>;
 }

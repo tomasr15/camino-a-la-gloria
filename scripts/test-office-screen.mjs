@@ -51,8 +51,9 @@ async function open() {
   await page.locator('section[aria-label="Oficina del DT"]').waitFor();
 }
 async function refresh() {
-  await page.getByRole('button', { name: 'Actualizar ↻', exact: true }).click();
-  await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(b => b.textContent === 'Actualizar ↻')?.disabled);
+  const before = Number(await page.locator('main[data-refreshes]').getAttribute('data-refreshes'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(count => Number(document.querySelector('main[data-refreshes]')?.getAttribute('data-refreshes')) > count && document.querySelector('main[data-refreshes]')?.getAttribute('aria-busy') === 'false', before);
 }
 function nextRound() {
   const club = getClub(state.clubId);
