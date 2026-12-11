@@ -60,6 +60,13 @@ try {
   await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
   await page.getByRole('heading', { name: 'Elegí tu club.' }).waitFor();
   await page.getByRole('button', { name: new RegExp(clubs.find(c => c.tier === 'low').name) }).click();
+  // A new career opens the tutorial; it can be paged and skipped.
+  const tutorial = page.getByRole('dialog', { name: 'Tu camino arranca acá.' });
+  await tutorial.waitFor();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Todo pasa desde Central.' }).waitFor();
+  await page.getByRole('button', { name: 'Saltar tutorial', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
   const ownClub = clubs.find(c => c.tier === 'low');
   const ownMark = page.getByLabel('Distintivo de ' + ownClub.name).first();

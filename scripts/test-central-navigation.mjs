@@ -34,9 +34,9 @@ const settings = () => page.getByRole('button', { name: 'Ajustes Configuración 
 const central = () => page.getByRole('button', { name: 'Central', exact: true }).click();
 async function refresh() {
   version++;
-  await page.getByRole('button', { name: 'Actualizar ↻', exact: true }).click();
-  await page.getByRole('button', { name: 'Actualizar ↻', exact: true }).waitFor({ state: 'visible' });
-  await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(button => button.textContent === 'Actualizar ↻')?.disabled);
+  const before = Number(await page.locator('main[data-refreshes]').getAttribute('data-refreshes'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(count => Number(document.querySelector('main[data-refreshes]')?.getAttribute('data-refreshes')) > count && document.querySelector('main[data-refreshes]')?.getAttribute('aria-busy') === 'false', before);
 }
 const sizes = [];
 async function checkLayout(width, height) {

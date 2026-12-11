@@ -17,6 +17,7 @@ state.reputation = 71;
 let version = 1;
 let titleTheme = false;
 let holdPrepare = false, releasePrepare;
+let holdRead = false, releaseRead;
 const session = { access_token: 'test-token', refresh_token: 'test-refresh', expires_at: 4102444800, expires_in: 3600, token_type: 'bearer', user: { id: 'office-screen', aud: 'authenticated', role: 'authenticated', email: 'test@example.invalid', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } };
 await page.addInitScript(({ api, session }) => localStorage.setItem('sb-' + new URL(api).hostname.split('.')[0] + '-auth-token', JSON.stringify(session)), { api, session });
 // Only the in-memory fixture receives commands. No real career is read or changed.
@@ -34,7 +35,7 @@ await page.route(api + '/**', async route => {
       assert.equal(decision.command.type, 'prepare');
       state = transition(state, decision.command); version++;
       if (holdPrepare) await new Promise(resolve => { releasePrepare = resolve; });
-    }
+    } else if (holdRead) await new Promise(resolve => { releaseRead = resolve; });
     return reply({ version, game: { ...publicView(state), playoffTheme: titleTheme }, clubs, isSynthetic: true });
   }
   return reply(session);
@@ -51,8 +52,13 @@ async function open() {
   await page.locator('section[aria-label="Oficina del DT"]').waitFor();
 }
 async function refresh() {
-  await page.getByRole('button', { name: 'Actualizar ↻', exact: true }).click();
-  await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(b => b.textContent === 'Actualizar ↻')?.disabled);
+  const before = Number(await page.locator('main[data-refreshes]').getAttribute('data-refreshes'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(count => Number(document.querySelector('main[data-refreshes]')?.getAttribute('data-refreshes')) > count && document.querySelector('main[data-refreshes]')?.getAttribute('aria-busy') === 'false', before);
+}
+async function expectCommand() {
+  for (let i = 0; i < 100 && commands.length === 0; i++) await page.waitForTimeout(50);
+  assert.equal(commands.length, 1, 'The activity saved during a refresh is sent once the refresh ends');
 }
 function nextRound() {
   const club = getClub(state.clubId);
@@ -135,8 +141,16 @@ try {
   const order = (await options.allTextContents()).map((text, index) => ({ index, attack: Number(/ataque (\d+)/.exec(text)?.[1]) })).sort((a, b) => b.attack - a.attack);
   assert.equal(order.length, 5);
   holdPrepare = true;
-  for (const { index } of order) await options.nth(index).click();
+  for (const { index } of order.slice(0, -1)) await options.nth(index).click();
+  // Returning to the tab starts a refresh; the activity ends while that read is still open.
+  holdRead = true; releaseRead = undefined;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => document.querySelector('main[data-refreshes]')?.getAttribute('aria-busy') === 'true');
+  await options.nth(order.at(-1).index).click();
   await page.getByText('Guardando la actividad…', { exact: true }).waitFor();
+  assert.equal(commands.length, 0, 'The result waits for the refresh instead of racing it');
+  assert.equal(typeof releaseRead, 'function'); releaseRead(); holdRead = false;
+  await expectCommand();
   assert.equal(await page.getByRole('dialog', { name: 'Actividad completada', exact: true }).count(), 0, 'No completed receipt before the server confirms the save');
   assert.equal(typeof releasePrepare, 'function'); releasePrepare(); holdPrepare = false;
   const result = () => page.getByRole('dialog', { name: 'Actividad completada', exact: true });
