@@ -36,6 +36,9 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
   const [tab, setTab] = useState('Central');
   const [draft, setDraft] = useState<{ key: string; value: Selection; persisted: boolean } | null>(null);
   const lock = useRef(false);
+  // A command that arrives during a refresh waits for it and uses the snapshot it read.
+  const refreshing = useRef<Promise<void> | null>(null);
+  const snapshotRef = useRef<GameSnapshot | null>(null);
   const alive = useRef(true);
   const autoAfterStart = useRef(false);
   const routeAfterSimulation = useRef(false);
@@ -51,6 +54,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
 
   function acceptSnapshot(data: GameSnapshot) {
     confirmTheme(data.game?.playoffTheme ?? false);
+    snapshotRef.current = data;
     setSnapshot(data);
     if (!data.game) { setDraft(null); return; }
     const g = data.game, c = data.clubs.find(item => item.id === g.clubId);
@@ -79,35 +83,39 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     if (game?.phase === 'playing' && !pending && !busy) router.replace('/carrera/partido');
   }, [game?.phase, pending, busy, router]);
 
-  async function refresh() {
+  function refresh() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setMessage('');
-    try { const data = await readSettledGame(getSupabase()!); if (alive.current) { acceptSnapshot(data); setRefreshes(count => count + 1); } }
-    catch (error) { if (alive.current) setMessage(error instanceof Error ? error.message : 'No pudimos actualizar.'); }
-    finally { lock.current = false; if (alive.current) setBusy(false); }
+    refreshing.current = (async () => {
+      try { const data = await readSettledGame(getSupabase()!); if (alive.current) { acceptSnapshot(data); setRefreshes(count => count + 1); } }
+      catch (error) { if (alive.current) setMessage(error instanceof Error ? error.message : 'No pudimos actualizar.'); }
+      finally { lock.current = false; refreshing.current = null; if (alive.current) setBusy(false); }
+    })();
   }
 
   // Without a manual refresh button, coming back to the tab rereads the saved career.
   const refreshOnReturn = useRef(refresh);
   refreshOnReturn.current = refresh;
   useEffect(() => {
-    const onReturn = () => { if (document.visibilityState === 'visible' && !pendingRef.current) void refreshOnReturn.current(); };
+    const onReturn = () => { if (document.visibilityState === 'visible' && !pendingRef.current) refreshOnReturn.current(); };
     window.addEventListener('focus', onReturn);
     document.addEventListener('visibilitychange', onReturn);
     return () => { window.removeEventListener('focus', onReturn); document.removeEventListener('visibilitychange', onReturn); };
   }, []);
 
   async function act(command?: Command, simulate = false) {
-    if (!snapshot || lock.current) return;
+    while (refreshing.current) await refreshing.current;
+    const current = snapshotRef.current;
+    if (!current || lock.current || !alive.current) return;
     lock.current = true; setBusy(true); setMessage('');
-    let decision = pending ?? { requestId: crypto.randomUUID(), expectedVersion: snapshot.version, command: command! };
+    let decision = pending ?? { requestId: crypto.randomUUID(), expectedVersion: current.version, command: command! };
     if (!pending) autoAfterStart.current = simulate;
     try {
       for (;;) {
         setPending(decision);
         const receipt = await sendDecision(getSupabase()!, decision);
         if (!alive.current) return;
-        acceptSnapshot({ ...snapshot, ...receipt }); setPending(null);
+        acceptSnapshot({ ...current, ...receipt }); setPending(null);
         if (autoAfterStart.current && receipt.game?.phase === 'playing') {
           autoAfterStart.current = false;
           decision = { requestId: crypto.randomUUID(), expectedVersion: receipt.version, command: { type: 'auto', season: receipt.game.season, round: receipt.game.round } };
