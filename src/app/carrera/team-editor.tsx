@@ -5,27 +5,34 @@ import type { Club, Formation, Player, Position, Selection, Tactic } from '../..
 import { bestLineup } from '../../../supabase/functions/_shared/game/data';
 import { fitFormation, formationCounts, positionLabels, validSelection } from '@/lib/lineup-draft';
 import styles from './team-editor.module.css';
+import PlayerPhoto from './player-photo';
+import ClubCrest from './club-crest';
 
 const positions: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 const pitchPositions: Position[] = ['FWD', 'MID', 'DEF', 'GK'];
 const shortPosition = { GK: 'ARQ', DEF: 'DEF', MID: 'MED', FWD: 'DEL' };
 const singularPosition = { GK: 'Arquero', DEF: 'Defensor', MID: 'Mediocampista', FWD: 'Delantero' };
+const cardAttributes = [
+  { key: 'attack', short: 'ATA', label: 'Ataque' },
+  { key: 'defense', short: 'DEF', label: 'Defensa' },
+  { key: 'saves', short: 'ARQ', label: 'Atajadas' },
+] as const;
 
-function Shirt() {
-  return <svg className={styles.shirt} viewBox="0 0 48 44" fill="currentColor" aria-hidden="true">
-    <path d="m14 3 6 3h8l6-3 12 10-7 10-5-4v23H14V19l-5 4-7-10Z"/>
-    <path d="M20 6c0 5 8 5 8 0" fill="none" stroke="var(--shirt-seam, #d8dca6)" strokeWidth="2"/>
-  </svg>;
-}
-
-function PlayerCard({ player, active, starter, injured = false, detailsId, onSelect }: {
-  player: Player; active: boolean; starter: boolean; injured?: boolean; detailsId: string; onSelect: () => void;
+function PlayerCard({ player, club, active, starter, injured = false, detailsId, onSelect }: {
+  player: Player; club: Club; active: boolean; starter: boolean; injured?: boolean; detailsId: string; onSelect: () => void;
 }) {
   return <button type="button" className={styles.playerCard} aria-pressed={active} aria-controls={detailsId}
-    aria-label={`${player.name}, ${singularPosition[player.position]}, ${starter ? 'titular' : 'suplente'}${injured ? ', lesionado esta fecha' : ''}`}
+    aria-label={`${player.name}, ${singularPosition[player.position]}, ${starter ? 'titular' : 'suplente'}${injured ? ', lesionado esta fecha' : ''}. ${cardAttributes.map(attribute => `${attribute.label} ${player[attribute.key]}`).join(', ')}`}
     title={player.name} onClick={onSelect} data-player-id={player.id}>
-    <span className={styles.cardFace}><span className={styles.cardPosition}>{shortPosition[player.position]}</span><Shirt/></span>
-    <span className={styles.playerName}>{injured ? '🩹 ' : ''}{player.name}</span>
+    <span className={styles.cardFace}>
+      <PlayerPhoto player={player} className={styles.cardPhoto} fallback="silhouette"/>
+      <span className={styles.cardPosition}>{shortPosition[player.position]}</span>
+      <ClubCrest club={club} className={styles.cardCrest}/>
+      <span className={styles.playerName}>{injured ? '🩹 ' : ''}{player.name}</span>
+      <span className={styles.cardAttributes} aria-hidden="true">{cardAttributes.map(attribute => <span key={attribute.key} data-card-stat={attribute.key}>
+        <strong>{player[attribute.key]}</strong><small>{attribute.short}</small>
+      </span>)}</span>
+    </span>
   </button>;
 }
 
@@ -113,7 +120,7 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
         const players = starters.filter(player => player.position === position);
         return <div className={`${styles.pitchRow} ${rowClass[position]}`} key={position}>
           {Array.from({ length: counts[position] }, (_, index) => <div className={styles.slot} key={index}>
-            {players[index] ? <PlayerCard player={players[index]} active={selected?.id === players[index].id} starter injured={injured.includes(players[index].id)} detailsId={detailsId} onSelect={() => selectPlayer(players[index])}/>
+            {players[index] ? <PlayerCard player={players[index]} club={club} active={selected?.id === players[index].id} starter injured={injured.includes(players[index].id)} detailsId={detailsId} onSelect={() => selectPlayer(players[index])}/>
               : <span className={styles.emptySlot} aria-label={`Puesto vacante: ${singularPosition[position]}`}><span>{shortPosition[position]}</span><span className={styles.vacancyMark}>+</span><small>Vacante</small></span>}
           </div>)}
         </div>;
@@ -128,9 +135,9 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
         {extras.length > 0 && <div className={styles.extras}><p>Revisá estos titulares que exceden el cupo:</p>{extras.map(player => <button type="button" key={player.id} onClick={() => selectPlayer(player)}>{player.name}</button>)}</div>}
       </div>
       {selected && <section className={styles.playerDetails} id={detailsId} aria-label="Detalle del jugador">
-        <div aria-live="polite"><p className={styles.eyebrow}>JUGADOR SELECCIONADO</p><h3>{selected.name}</h3><p className={styles.playerRole}>{singularPosition[selected.position]} · {isStarter ? 'Titular' : 'Suplente'}{selectedInjured ? ' · Lesionado esta fecha' : ''}</p></div>
+        <div className={styles.detailsIdentity} aria-live="polite"><PlayerPhoto player={selected} className={styles.detailsPhoto} fallback="silhouette"/><div><p className={styles.eyebrow}>JUGADOR SELECCIONADO</p><h3>{selected.name}</h3><p className={styles.playerRole}>{singularPosition[selected.position]} · {isStarter ? 'Titular' : 'Suplente'}{selectedInjured ? ' · Lesionado esta fecha' : ''}</p></div></div>
         <dl className={styles.attributes}>
-          {([{ key: 'attack', label: 'Ataque' }, { key: 'defense', label: 'Defensa' }, { key: 'saves', label: 'Atajadas' }] as const).map(attribute => <div key={attribute.key}>
+          {cardAttributes.map(attribute => <div key={attribute.key}>
             <dt>{attribute.label}</dt><dd><meter min={0} max={100} value={selected[attribute.key]} aria-label={`${attribute.label} de ${selected.name}`}/><span>{selected[attribute.key]}</span></dd>
           </div>)}
         </dl>
@@ -142,7 +149,7 @@ export default function TeamEditor({ club, selection, disabled, persisted, onCha
     <section className={`${styles.panel} ${styles.bench}`} aria-label="Suplentes">
       <h2>Suplentes</h2>
       <div className={styles.benchRail} tabIndex={0} role="group" aria-label="Jugadores suplentes; desplazá para ver el plantel">
-        {substitutes.map(player => <PlayerCard key={player.id} player={player} active={selected?.id === player.id} starter={false} injured={injured.includes(player.id)} detailsId={detailsId} onSelect={() => selectPlayer(player)}/>)}
+        {substitutes.map(player => <PlayerCard key={player.id} player={player} club={club} active={selected?.id === player.id} starter={false} injured={injured.includes(player.id)} detailsId={detailsId} onSelect={() => selectPlayer(player)}/>)}
         {substitutes.length === 0 && <p className={styles.benchEmpty}>Todos los jugadores están en el once.</p>}
       </div>
     </section>

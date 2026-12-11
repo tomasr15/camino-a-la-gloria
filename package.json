@@ -34,7 +34,12 @@
     "test:career-cloud-load": "node scripts/career-cloud-load.mjs",
     "test:playoffs-integration": "node --experimental-transform-types scripts/playoffs-integration.mjs",
     "test:career-playoffs": "node --experimental-transform-types scripts/test-career-playoffs.mjs",
-    "test:career-minigames": "node --experimental-transform-types scripts/test-career-minigames.mjs"
+    "test:career-minigames": "node --experimental-transform-types scripts/test-career-minigames.mjs",
+    "test:central-navigation": "node --experimental-transform-types scripts/test-central-navigation.mjs",
+    "test:training-screen": "node --experimental-transform-types scripts/test-training-screen.mjs",
+    "test:shared-training-http": "node --experimental-transform-types scripts/test-shared-training-http.mjs",
+    "test:player-photos": "node --experimental-transform-types scripts/test-player-photos.mjs",
+    "test:office-screen": "node --experimental-transform-types scripts/test-office-screen.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.2",

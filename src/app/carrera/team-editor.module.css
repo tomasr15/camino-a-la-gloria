@@ -1,3 +1,18 @@
+@font-face {
+  font-family: 'Career Card Condensed';
+  src: url('/fonts/barlow-condensed/BarlowCondensed-Medium.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Career Card Condensed';
+  src: url('/fonts/barlow-condensed/BarlowCondensed-SemiBold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
 .editor {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) 242px;
@@ -70,34 +85,65 @@
 .midfielders { top: 38%; width: 88%; }
 .defenders { top: 64%; width: 97%; }
 .goalkeeper { top: 87%; width: 24%; }
-.slot { flex: 1; min-width: 0; max-width: 102px; }
+.slot { flex: 1; min-width: 0; max-width: min(102px, 11cqw); }
 .playerCard {
-  --shirt-seam: #d8dca6;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: .9;
+  aspect-ratio: 2 / 3;
   padding: 0;
-  border: 1px solid #abb77c;
-  border-radius: 42% 42% 9px 9px / 14% 14% 6px 6px;
-  background: #17291c;
-  color: #24301c;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #302610;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 5px 12px #0003;
+  filter: drop-shadow(0 5px 5px #0005);
   font: inherit;
+  container-type: inline-size;
 }
-.cardFace { display: flex; position: relative; flex: 1; min-height: 0; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(130deg, #e0e0ac, #bec681); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.cardPosition { position: absolute; top: 14%; left: 12%; font-size: 12px; font-weight: 800; line-height: 1; }
-.shirt { display: block; width: 39%; height: auto; max-height: 40%; margin-top: 14%; color: #46502e; }
-.playerName { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; height: 3em; padding: 3px 4px; color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.25; text-align: center; overflow-wrap: anywhere; border-top: 1px solid #a9b67a60; border-radius: 0 0 7px 7px; }
-.playerCard[aria-pressed='true'] { border-color: var(--lime); outline: 2px solid #d3ef6a99; outline-offset: 2px; }
-.playerCard[aria-pressed='true'] .playerName { color: var(--lime); }
-.playerCard:hover { border-color: var(--lime); }
-.playerCard:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
-.emptySlot { display: flex; width: 100%; aspect-ratio: .9; flex-direction: column; justify-content: center; align-items: center; gap: 6px; border: 1px dashed #c7d5b280; border-radius: 9px; background: #12231b99; color: var(--muted); font-size: 11px; }
+.cardFace {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: url('/images/player-card-gold.svg') center / 100% 100% no-repeat;
+  mask: url('/images/player-card-gold.svg') center / 100% 100% no-repeat;
+  font-family: 'Career Card Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-weight: 500;
+  font-synthesis: none;
+}
+.cardFace .cardPhoto {
+  position: absolute;
+  top: auto;
+  right: 4%;
+  bottom: 41%;
+  width: 62%;
+  height: auto;
+  aspect-ratio: 1;
+  mix-blend-mode: darken;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 84%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+}
+/* A fixed square frame crops varied source ratios without stretching them.
+   Blending the whole frame also integrates white provider backdrops with gold. */
+.cardFace .cardPhoto > img { object-fit: cover; object-position: center 15%; }
+.cardFace .cardPhoto > svg { width: 100%; height: 100%; }
+.cardPosition { position: absolute; top: 18%; left: 9%; font-size: 16cqw; font-weight: 500; letter-spacing: .01em; line-height: 1; }
+.cardCrest { position: absolute; top: 35%; left: 10%; display: grid; place-items: center; width: 22%; height: 19%; color: #302610; font-size: 8cqw; font-weight: 600; }
+.cardCrest img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.playerName { position: absolute; top: 61%; left: 9%; width: 82%; height: 11%; display: block; padding-top: 1.4%; border-bottom: 1px solid #785f3050; color: #302610; font-size: clamp(8px, 12.4cqw, 13px); font-weight: 500; letter-spacing: .02em; line-height: 1.1; text-align: center; text-transform: uppercase; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.cardAttributes { position: absolute; top: 73%; left: 12%; width: 76%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; font-variant-numeric: tabular-nums; }
+.cardAttributes > span { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
+.cardAttributes > span + span { border-left: 1px solid #785f3040; }
+.cardAttributes strong { font-size: clamp(10px, 18.5cqw, 19px); font-weight: 600; line-height: .95; }
+.cardAttributes small { font-size: clamp(6px, 8.2cqw, 9px); font-weight: 500; letter-spacing: .05em; line-height: 1; }
+.playerCard[aria-pressed='true'] { filter: brightness(1.05) drop-shadow(0 0 2px #f4d779a0) drop-shadow(0 5px 5px #0005); }
+.playerCard[aria-pressed='true']::after { content: '✓'; position: absolute; top: 1%; right: -5%; display: grid; place-items: center; width: 20%; aspect-ratio: 1; border: 1px solid #f2daa0; border-radius: 50%; background: #302610; color: #f4dfa2; font-size: clamp(8px, 12cqw, 13px); font-weight: 700; }
+.playerCard:hover { filter: brightness(1.09) drop-shadow(0 5px 5px #0005); }
+.playerCard:focus-visible { outline: 2px solid #f4dfa2; outline-offset: 4px; }
+.emptySlot { display: flex; width: 100%; aspect-ratio: 2 / 3; flex-direction: column; justify-content: center; align-items: center; gap: 6px; border: 1px dashed #c7d5b280; border-radius: 9px; background: #12231b99; color: var(--muted); font-size: 11px; }
 .vacancyMark { font-size: 24px; font-weight: 400; line-height: 1; }
 .emptySlot small { font-size: 10px; }
 
@@ -117,6 +163,9 @@
 .extras button { display: block; padding: 6px 0; border: 0; background: transparent; color: var(--lime); text-align: left; cursor: pointer; }
 .playerDetails { margin-top: 18px; padding-top: 18px; border-top: 1px solid #71826360; min-width: 0; }
 .playerDetails .eyebrow { font-size: 8px; letter-spacing: 1.3px; }
+.detailsIdentity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.detailsIdentity > div { min-width: 0; }
+.detailsPhoto { width: 56px; height: 56px; flex-basis: 56px; border: 1px solid #71826370; border-radius: 6px; background: #17241c; }
 .playerDetails h3 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.4px; line-height: 1.2; overflow-wrap: anywhere; }
 .playerRole { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .attributes { display: grid; gap: 11px; margin: 20px 0; }
@@ -136,16 +185,12 @@
 .bench h2 span { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
 .benchRail { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: 18px; overflow-x: auto; padding: 5px 5px 11px; scrollbar-color: #84936a #132018; scrollbar-width: thin; }
 .benchRail:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-.benchRail .playerCard { flex: 0 0 86px; width: 86px; }
-.benchRail .cardPosition { font-size: 11px; }
-.benchRail .playerName { font-size: 10px; }
+.benchRail .playerCard { flex: 0 0 102px; width: 102px; }
 .benchEmpty { color: var(--muted); font-size: 12px; }
 .draftNote { grid-area: note; margin: -6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.7; text-align: center; }
 
 @container (max-width: 500px) {
   .pitchRow { gap: 7px; }
-  .cardPosition { font-size: 11px; }
-  .playerName { font-size: 10px; height: 3.75em; }
 }
 @media (min-width: 1600px) {
   .pitch { aspect-ratio: 1.5; }
@@ -175,7 +220,7 @@
   .bench { display: block; padding: 12px; }
   .bench h2 { display: flex; gap: 8px; margin-bottom: 8px; }
   .benchRail { gap: 12px; }
-  .benchRail .playerCard { width: 80px; flex-basis: 80px; }
+  .benchRail .playerCard { width: 88px; flex-basis: 88px; }
   .draftNote { padding-inline: 4px; text-align: left; }
 }
 @media (max-width: 430px) {
@@ -185,13 +230,15 @@
   .defenders { width: 99%; }
   .forwards { width: 69%; }
   .goalkeeper { width: 26%; }
+  .slot { max-width: 20cqw; }
   .details { display: block; padding: 18px; }
   .playerDetails { margin-top: 18px; padding: 18px 0 0; border-left: 0; border-top: 1px solid #71826360; }
   .attributes > div { font-size: 12px; }
   .attributes meter, .attributes meter::-webkit-meter-bar { height: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .playerCard, .recommend, .selectionAction { transition: border-color .15s, background .15s; }
+  .playerCard { transition: filter .15s; }
+  .recommend, .selectionAction { transition: border-color .15s, background .15s; }
 }
 :global([data-career-theme="title"]) .panel{background:linear-gradient(135deg,#242015ed,#100f0ded);border-color:var(--line)}
 :global([data-career-theme="title"]) .editor select{background:var(--surface);border-color:var(--line)}

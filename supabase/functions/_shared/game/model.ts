@@ -54,7 +54,9 @@ export type Command =
   | { type: "shoot"; season: number; round: number; eventId: string; direction: Direction; precision: number }
   | { type: "defend"; season: number; round: number; eventId: string; direction: Direction; precision: number }
   | { type: "decide"; season: number; round: number; eventId: string; quality: number }
-  | { type: "train"; season: number; round: number; playerId: string; scores: number[] }
+  | ({ type: "train"; season: number; round: number; scores: number[] } & (
+      { playerId: string; playerIds?: never } | { playerIds: string[]; playerId?: never }
+    ))
   | { type: "prepare"; season: number; round: number; activity: string; quality: number }
   | { type: "auto"; season: number; round: number }
   | { type: "celebrate"; season: number }
