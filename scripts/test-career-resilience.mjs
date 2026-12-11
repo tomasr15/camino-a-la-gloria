@@ -77,6 +77,9 @@ try {
   await page.getByRole('heading', { name: 'Elegí tu club.' }).waitFor();
   results.push({ scenario: 'Initial GET 503 recovers through retry', passed: true });
   await page.getByRole('button', { name: new RegExp(clubs.find(c => c.tier === 'low').name) }).click();
+  // A new career opens the tutorial first; skip it like a returning player would.
+  await page.getByRole('button', { name: 'Saltar tutorial', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
 
   await page.getByRole('button', { name: 'Simular partido', exact: false }).click();
