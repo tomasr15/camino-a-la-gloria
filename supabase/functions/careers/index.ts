@@ -22,7 +22,8 @@ Deno.serve(createCareersHandler({
         return error || !data ? null : data.id;
       },
       create: async ({ datasetVersionId, managerName }) => await client.from("careers")
-        .insert({ user_id: user.id, dataset_version_id: datasetVersionId, manager_name: managerName }).select(columns).single()
+        .insert({ user_id: user.id, dataset_version_id: datasetVersionId, manager_name: managerName }).select(columns).single(),
+      remove: async careerId => await client.rpc("delete_career", { p_career_id: careerId })
     };
   }
 }));

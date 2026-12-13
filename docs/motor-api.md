@@ -1,5 +1,17 @@
 # Contrato del motor CP2
 
+## Carga y eliminación de la carrera
+
+Después de iniciar sesión se requiere pulsar «Cargar mi carrera», incluso si la dirección conserva `?volver=partido`. El regreso desde un partido con una sesión que ya estaba abierta mantiene su retorno directo a Central.
+
+`DELETE /functions/v1/careers` requiere el JWT y un cuerpo JSON `{ "careerId": "<uuid>" }`. La pantalla de acceso consulta la carrera al pulsar la papelera y pide confirmar el borrado por nombre antes de enviar el DELETE. Responde `200 { "deleted": true, "requestId": "…" }`, `404 CAREER_NOT_FOUND` si ese ID ya no existe o no pertenece al usuario, y `503 STORAGE_UNAVAILABLE` si no se pudo completar. Un reintento siempre conserva el ID confirmado para que no pueda eliminar una carrera nueva.
+
+La RPC `public.delete_career(uuid)` comprueba el propietario del JWT, bloquea la fila de carrera y elimina sus crónicas, recibos, sesión, resultados y carrera en una transacción. Conserva la cuenta de Auth, los datasets y el consumo global de narrativa. Los clientes siguen sin permiso para borrar directamente tablas públicas o privadas. La migración aditiva `20261213000100_delete_career.sql` y el redespliegue de `careers` deben aplicarse junto al frontend antes de habilitarlo en producción. Sigue existiendo el límite de una carrera simultánea por cuenta; después de eliminarla se puede crear otra.
+
+Validación local: `npm run db:test`, `npm run test:career-delete` y `npm run test:career-delete-browser`. La integración HTTP utiliza exclusivamente cuentas descartables recién creadas en Supabase local; comprueba aislamiento, limpieza del progreso, conservación de Auth y creación de otra carrera. El recorrido de navegador comprueba confirmación, cancelación, errores y reintentos.
+
+## Estado y comandos del motor
+
 La función Edge `game` requiere JWT del usuario y una carrera creada mediante `careers`. `GET /functions/v1/game` devuelve `{ version, game, clubs, isSynthetic }`; antes de iniciar, `game` es `null`. Los clubes y jugadores son reales (Liga Profesional Argentina 2024, dataset `cp2-real-v1`); sus atributos son parámetros del juego derivados de estadísticas, descritos en `docs/dataset.md`.
 
 `POST /functions/v1/game` recibe `{ requestId, expectedVersion, command }`. `requestId` es un UUID nuevo para cada decisión. Si se reintenta la misma solicitud, devuelve la respuesta original con `replayed: true`. Una decisión distinta con versión antigua responde `STALE_VERSION` (HTTP 409); el cliente debe consultar de nuevo.

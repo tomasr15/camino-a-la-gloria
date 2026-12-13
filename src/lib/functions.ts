@@ -4,7 +4,7 @@ import { reportError } from "./errors";
 // the same UUID appears in the browser, the response and the function log.
 export const REQUEST_ID_HEADER = "x-request-id";
 
-type InvokeOptions = { method?: "GET" | "POST"; body?: Record<string, unknown> };
+type InvokeOptions = { method?: "GET" | "POST" | "DELETE"; body?: Record<string, unknown> };
 type InvokeResult = { data: unknown; error: unknown };
 export type FunctionsClient = {
   functions: { invoke: (name: string, options: InvokeOptions & { headers?: Record<string, string> }) => Promise<InvokeResult> };

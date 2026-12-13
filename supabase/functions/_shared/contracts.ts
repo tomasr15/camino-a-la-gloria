@@ -1,3 +1,11 @@
+export function parseDeleteCareerInput(input: unknown): { careerId: string } {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("INVALID_INPUT");
+  const data = input as Record<string, unknown>;
+  if (Object.keys(data).length !== 1 || typeof data.careerId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.careerId)) throw new Error("INVALID_INPUT");
+  return { careerId: data.careerId };
+}
+
 export function parseCareerInput(input: unknown): { managerName: string } {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("INVALID_INPUT");
   const data = input as Record<string, unknown>;

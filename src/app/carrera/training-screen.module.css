@@ -223,4 +223,32 @@
 }
 
 .playerPhoto { width: 32px; height: 32px; flex-basis: 32px; border-radius: 4px; background: #1c2b20; }
+
+/* Match Central's charcoal and gold palette while the playoff theme is active. */
+:global([data-career-theme="title"]) :is(.roster, .legend) {
+  background: linear-gradient(120deg, #1c1913f5, #0f0e0cef);
+  border-color: var(--line);
+}
+:global([data-career-theme="title"]) .preview {
+  border-color: var(--line);
+  background: linear-gradient(90deg, #100f0dbd 0%, #17110850 55%, #17110808 100%), linear-gradient(0deg, #17110850, transparent 70%), url('/images/training-ground.webp') right center / cover;
+}
+:global([data-career-theme="title"]) :is(.counter, .selectedPlayer, .emptySelection) {
+  background: #1c1913e6;
+  border-color: var(--line);
+}
+:global([data-career-theme="title"]) :is(.rosterHeader .eyebrow, .heroHeading > svg, .counter svg) { color: var(--lime); }
+:global([data-career-theme="title"]) :is(.rosterHeader > p:last-child, .filters button, .position, .playerInfo small, .selectedPlayer p, .selectedPlayer small, .emptySelection p, .legend > span, .legend > p, .complete) { color: var(--muted); }
+:global([data-career-theme="title"]) .heroHeading p { color: var(--ink); }
+:global([data-career-theme="title"]) :is(.filters, .players li + li, .position, .selectionMark, .selectedPlayer > div, .legend > span) { border-color: var(--line); }
+:global([data-career-theme="title"]) .filters button[aria-pressed='true'] { border-color: var(--lime); color: var(--ink); }
+:global([data-career-theme="title"]) .heroHeading > div { border-color: var(--lime); }
+:global([data-career-theme="title"]) .player:hover:not(:disabled) { background: #d5b26312; }
+:global([data-career-theme="title"]) .player.selected { border-left-color: var(--lime); background: #d5b26318; }
+:global([data-career-theme="title"]) .player:disabled { color: var(--muted); }
+:global([data-career-theme="title"]) .selected .selectionMark { border-color: var(--lime); }
+:global([data-career-theme="title"]) :is(.playerPhoto, .selectedPhoto) { background: var(--surface); }
+:global([data-career-theme="title"]) .players { scrollbar-color: var(--line) var(--bg); }
+:global([data-career-theme="title"]) .players::-webkit-scrollbar-track { background: var(--bg); }
+:global([data-career-theme="title"]) .players::-webkit-scrollbar-thumb { background: var(--line); }
 .selectedPhoto { border-radius: 4px; background: #1c2b20; }
