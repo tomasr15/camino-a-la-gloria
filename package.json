@@ -59,7 +59,7 @@
     "eslint": "^9.39.0",
     "eslint-config-next": "16.5.1",
     "pg": "8.23.1",
-    "supabase": "2.118.0",
+    "supabase": "3.6.0",
     "typescript": "^5.9.0",
     "vitest": "5.0.2"
   }
