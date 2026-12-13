@@ -21,7 +21,7 @@ jobs:
       SENTRY_ENVIRONMENT: production
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       # Sin npm ci: el script solo usa Node y el cliente de errores compartido.
