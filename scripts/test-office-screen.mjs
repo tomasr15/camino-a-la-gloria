@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -46,7 +47,7 @@ const buttonColors = button => button.evaluate(el => ({ background: getComputedS
 let playColors;
 async function open() {
   await page.goto(base + '/carrera');
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   playColors = await buttonColors(page.getByRole('button', { name: /^Jugar partido/ }));
   await page.getByRole('button', { name: /^Oficina del DT/ }).click();
   await page.locator('section[aria-label="Oficina del DT"]').waitFor();

@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -58,7 +59,7 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
 const screenshotDir = 'docs/evidencias'; mkdirSync(screenshotDir, { recursive: true });
 try {
   await page.goto(`${baseURL}/carrera`);
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('heading', { name: 'Elegí tu club.' }).waitFor();
   await page.getByRole('button', { name: new RegExp(clubs.find(c => c.tier === 'low').name) }).click();
   // A new career opens the tutorial; it can be paged and skipped.
@@ -76,7 +77,8 @@ try {
   assert(await ownMark.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), 'Crest image loads');
   crestMode = 'broken';
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Modo Carrera' }).waitFor();
+  assert(!(await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).isVisible()), 'F5 keeps an open career open');
   await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
   await page.getByLabel('Distintivo de ' + ownClub.name).first().filter({ hasText: /^[A-Z]{2,3}$/ }).waitFor();
   assert(await page.getByLabel('Distintivo de ' + ownClub.name).first().locator('img').count() === 0, 'Broken crest falls back to initials');
@@ -91,14 +93,14 @@ try {
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Jugar partido', exact: false }).isDisabled(), 'Invalid lineup must disable start');
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('button', { name: 'Equipo', exact: true }).click();
   assert((await page.getByRole('status').allTextContents()).join(' ').includes('10 / 11 titulares'), 'Incomplete draft survives reload');
   await page.getByRole('button', { name: 'Once recomendado' }).click();
   await page.getByRole('button', { name: 'Central', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Jugar partido', exact: false }).isEnabled(), 'Restored valid lineup enables start');
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('button', { name: 'Equipo', exact: true }).click();
   assert(await page.locator('select').nth(0).inputValue() === '4-3-3', 'Formation draft reload persistence');
   assert(await page.locator('select').nth(1).inputValue() === 'offensive', 'Tactic draft reload persistence');

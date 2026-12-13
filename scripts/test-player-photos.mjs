@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -48,7 +49,7 @@ const details=()=>page.getByRole('region',{name:'Detalle del jugador',exact:true
 const photo=(scope,id)=>scope.locator('[data-player-photo="'+id+'"]');
 const toTeam=async()=>page.getByRole('button',{name:'Equipo',exact:true}).click();
 const toCentral=async()=>page.getByRole('button',{name:'Central',exact:true}).click();
-async function open(){await page.goto(base+'/carrera');await page.getByRole('button',{name:'Cargar mi carrera',exact:true}).click();await toTeam();}
+async function open(){await page.goto(base+'/carrera');await openCareer(page);await toTeam();}
 const waitState=async(scope,id,state)=>{try{await scope.locator('[data-player-photo="'+id+'"][data-photo-state="'+state+'"]').waitFor({state:'visible',timeout:6000});}catch(error){console.log({id,state,actual:await photo(scope,id).evaluateAll(els=>els.map(el=>({state:el.getAttribute('data-photo-state'),html:el.innerHTML.slice(0,220)}))),requested:requested.filter(u=>u.includes(id.split('-').at(-1)))});throw error;}};
 const sameSize=(a,b)=>Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1;
 try{

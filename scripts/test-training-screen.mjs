@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -34,7 +35,7 @@ const roster = () => page.getByRole('list',{name:'Plantel',exact:true});
 const start = () => page.getByRole('button',{name:'Iniciar entrenamiento',exact:true});
 async function openTraining(){
  await page.goto(base+'/carrera');
- await page.getByRole('button',{name:'Cargar mi carrera',exact:true}).click();
+ await openCareer(page);
  await page.getByRole('button',{name:/^Entrenamiento/}).click();
  await page.getByRole('region',{name:'Entrenamiento',exact:true}).waitFor();
 }

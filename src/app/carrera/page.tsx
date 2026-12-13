@@ -10,6 +10,11 @@ import DeleteCareerDialog from './delete-career-dialog';
 import styles from './career-entry.module.css';
 
 type Career = { id: string; manager_name: string; reputation: number; created_at: string };
+// Marks (per tab) that this user had the career open, so F5 resumes it instead of
+// asking to load it again. A new login or a new tab still loads manually (AI-035).
+const OPEN_CAREER_KEY = 'cg:career-open';
+const openCareerOwner = () => { try { return sessionStorage.getItem(OPEN_CAREER_KEY); } catch { return null; } };
+const rememberOpenCareer = (userId: string | null) => { try { if (userId) sessionStorage.setItem(OPEN_CAREER_KEY, userId); else sessionStorage.removeItem(OPEN_CAREER_KEY); } catch { /* storage unavailable: manual load */ } };
 export default function CareerPage() {
   const { confirmTheme, showEntryTheme } = useCareerTheme();
   const [session, setSession] = useState<Session | null>(null);
@@ -30,7 +35,7 @@ export default function CareerPage() {
     client.auth.getSession().then(({ data }) => {
       sessionIdentity.current = data.session?.user.id ?? null;
       setSession(data.session);
-      const fromMatch = Boolean(data.session && new URLSearchParams(window.location.search).get('volver') === 'partido');
+      const fromMatch = Boolean(data.session && (new URLSearchParams(window.location.search).get('volver') === 'partido' || openCareerOwner() === data.session.user.id));
       setReturning(fromMatch);
       if (!fromMatch) showEntryTheme();
       setReady(true);
@@ -38,13 +43,14 @@ export default function CareerPage() {
     const { data } = client.auth.onAuthStateChange((event, value) => {
       sessionIdentity.current = value?.user.id ?? null;
       setSession(value);
-      if (event === 'SIGNED_OUT') { showEntryTheme(); setCareers([]); setLoaded(false); setReturning(false); setDeleteTarget(null); setDeleteError(''); setBusy(false); setMessage(''); }
+      if (event === 'SIGNED_OUT') { rememberOpenCareer(null); showEntryTheme(); setCareers([]); setLoaded(false); setReturning(false); setDeleteTarget(null); setDeleteError(''); setBusy(false); setMessage(''); }
     });
     return () => data.subscription.unsubscribe();
   }, [showEntryTheme]);
 
   useEffect(() => {
-    // Only an already-authenticated return from a match may resume automatically.
+    // Only an already-authenticated return from a match, or a reload of a tab that
+    // had the career open, may resume automatically.
     // Signing in on an old return URL still requires "Cargar mi carrera".
     if (!returning || !session?.user.id) return;
     let cancelled = false;
@@ -61,6 +67,9 @@ export default function CareerPage() {
     });
     return () => { cancelled = true; };
   }, [returning, session?.user.id]);
+
+  const openUserId = session && careers[0] ? session.user.id : null;
+  useEffect(() => { if (openUserId) rememberOpenCareer(openUserId); }, [openUserId]);
 
   async function loadCareers() {
     confirmTheme(null);
@@ -115,7 +124,7 @@ export default function CareerPage() {
       requestId = result.requestId;
       // A retry of an already-deleted ID must never target a replacement career.
       if (result.error ? errorStatus(result.error) !== 404 : !result.data?.deleted) throw result.error;
-      setDeleteTarget(null); setCareers([]); setLoaded(true); setReturning(false); showEntryTheme();
+      setDeleteTarget(null); setCareers([]); setLoaded(true); setReturning(false); rememberOpenCareer(null); showEntryTheme();
       setMessage('Tu carrera fue eliminada. Podés crear una nueva con esta misma cuenta.');
     } catch {
       if (sessionIdentity.current === userId) setDeleteError(withReference('No pudimos confirmar la eliminación. Reintentá.', requestId));

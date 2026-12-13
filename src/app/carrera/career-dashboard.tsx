@@ -6,7 +6,7 @@ import { careerOverview, GameRequestError, readSettledGame, sendDecision, type D
 import { getSupabase } from '@/lib/supabase';
 import { withReference } from '@/lib/functions';
 import styles from './career-dashboard.module.css';
-import { draftKey, readDraft, saveDraft, validSelection } from '@/lib/lineup-draft';
+import { draftKey, readDraft, saveDraft, validSelection, withoutInjured } from '@/lib/lineup-draft';
 import TeamEditor from './team-editor';
 import Previa from './previa';
 import StylePicker from './juegos/style-picker';
@@ -62,7 +62,15 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     const key = draftKey(careerId, g.datasetCode, g.season, c.id);
     const ownMatch = g.match ?? g.lastMatch;
     const confirmed = ownMatch ? ownMatch.home === c.id ? ownMatch.homeSelection : ownMatch.awaySelection : undefined;
-    setDraft(previous => previous?.key === key ? previous : { key, value: g.phase === 'playing' && confirmed ? confirmed : readDraft(key, c, confirmed), persisted: true });
+    const current = (previous: typeof draft) => previous?.key === key ? previous : { key, value: g.phase === 'playing' && confirmed ? confirmed : readDraft(key, c, confirmed), persisted: true };
+    // A player injured in training leaves the lineup on his own; otherwise play stays blocked.
+    const hurt = Object.entries(g.training ?? {}).filter(([, v]) => v === 'injured').map(([id]) => id);
+    setDraft(previous => {
+      const base = current(previous);
+      if (g.phase !== 'ready') return base;
+      const healed = withoutInjured(c, base.value, hurt);
+      return healed === base.value ? base : { key, value: healed, persisted: saveDraft(key, healed) };
+    });
   }
 
   function editSelection(value: Selection) {
@@ -202,7 +210,7 @@ export default function CareerDashboard({ careerId, managerName, onSignOut }: { 
     {game && tab === 'Central' && <>
       <div className={styles.board}>
         <section className={`${styles.card} ${styles.nextMatch}`}><p className={styles.kicker}>{game.phase === 'finished' ? 'TEMPORADA COMPLETA' : game.playoffs ? `${game.round === 15 ? 'SEMIFINALES' : 'FINAL'} · PLAYOFFS DEL TORNEO` : `JORNADA ${game.round} · LIGA DE CARRERA`}</p><h1>{game.phase === 'finished' ? 'El próximo capítulo.' : game.phase === 'playing' ? 'El partido sigue.' : 'Próximo partido'}</h1>{next ? <><div className={styles.versus}><div><ClubMark club={clubById(next.home)}/><strong>{name(next.home)}</strong></div><span>VS</span><div><ClubMark club={clubById(next.away)}/><strong>{name(next.away)}</strong></div></div><p>{next.neutral ? 'Cancha neutral · Partido único' : next.home === game.clubId ? 'Jugás de local' : 'Jugás de visitante'} · Temporada {game.season}</p><small>Fecha de carrera · {calendarDateLabel(fixtureDate(game.season, next.round))}</small></> : <p>{game.playoffs?.champion ? `${name(game.playoffs.champion)} es el campeón del torneo. Elegí dónde continuar tu carrera.` : 'Terminaste la temporada. Elegí dónde continuar tu carrera.'}</p>}</section>
-        <section className={styles.actions} aria-label="Acciones del partido"><button className={styles.play} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(false)}><span aria-hidden="true">▶</span><strong>{game.phase === 'playing' ? 'Continuar partido' : 'Jugar partido'}</strong><small>Resolvé las ocasiones</small></button><button className={styles.simulate} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(true)}><span aria-hidden="true">▶▶</span><strong>Simular partido</strong><small>Resolución automática</small></button></section>
+        <section className={styles.actions} aria-label="Acciones del partido"><button className={styles.play} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(false)}><span aria-hidden="true">▶</span><strong>{game.phase === 'playing' ? 'Continuar partido' : 'Jugar partido'}</strong><small>Resolvé las ocasiones</small></button><button className={styles.simulate} disabled={disabled || game.phase === 'finished' || (game.phase === 'ready' && !lineupValid)} onClick={() => play(true)}><span aria-hidden="true">▶▶</span><strong>Simular partido</strong><small>Resolución automática</small></button>{game.phase === 'ready' && !lineupValid && !disabled && <p className={styles.blockedHint} role="note">{draft?.value.lineup.some(id => injured.includes(id)) ? 'Tenés un lesionado en el once.' : 'Tu once está incompleto.'} <button type="button" className={styles.more} onClick={() => setTab('Equipo')}>Arreglarlo en Equipo ↗</button></p>}</section>
         <section className={`${styles.card} ${styles.tableCard}`}><div className={styles.cardHeading}><h2>Tabla de posiciones</h2></div>{standings(true)}</section>
         <section className={`${styles.card} ${styles.calendarCard}`}><div className={styles.cardHeading}><h2>{game.playoffs ? 'La fase decisiva' : 'Próximos encuentros'}</h2><span>{game.playoffs ? 'PLAYOFFS' : 'CALENDARIO'}</span></div>{game.playoffs ? <PlayoffBracket playoffs={game.playoffs} clubs={snapshot!.clubs} clubId={game.clubId}/> : upcomingFixtures()}{!game.playoffs && <>{game.phase === 'finished' && <p>Calendario de esta temporada completado.</p>}<button className={styles.more} onClick={() => setTab('Calendario')}>Ver temporada completa ↗</button></>}</section>
         <section className={`${styles.card} ${styles.progressCard}`}><p className={styles.kicker}>EL PULSO DEL CLUB</p><h2>{Math.round((game.confidence[game.clubId] ?? 0) * 100)}% <small>confianza</small></h2><meter className={styles.confidenceMeter} min={0} max={100} value={Math.round((game.confidence[game.clubId] ?? 0) * 100)} aria-label="Confianza del club"/><p>Objetivo: primeros {club?.target}</p>{game.lastMatch ? <p>Último resultado: {name(game.lastMatch.home)} {game.lastMatch.homeGoals} — {game.lastMatch.awayGoals} {name(game.lastMatch.away)}{game.lastMatch.shootout && ` (penales ${game.lastMatch.shootout.home} — ${game.lastMatch.shootout.away})`}</p> : <p>Una temporada por construir.</p>}</section>
