@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run build",
     "db:start": "supabase start",
     "db:test": "supabase test db",
     "functions:serve": "supabase functions serve --env-file supabase/.env.local",
@@ -39,11 +39,12 @@
     "test:training-screen": "node --experimental-transform-types scripts/test-training-screen.mjs",
     "test:shared-training-http": "node --experimental-transform-types scripts/test-shared-training-http.mjs",
     "test:player-photos": "node --experimental-transform-types scripts/test-player-photos.mjs",
-    "test:office-screen": "node --experimental-transform-types scripts/test-office-screen.mjs"
+    "test:office-screen": "node --experimental-transform-types scripts/test-office-screen.mjs",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.2",
-    "next": "16.3.6",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -52,8 +53,9 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitest/coverage-v8": "5.0.2",
     "eslint": "^9.39.0",
-    "eslint-config-next": "16.3.6",
+    "eslint-config-next": "16.5.1",
     "pg": "8.23.1",
     "supabase": "2.118.0",
     "typescript": "^5.9.0",
