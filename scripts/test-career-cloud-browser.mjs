@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -36,8 +37,8 @@ try {
   await page.getByLabel('Correo electrónico').fill(fixtures[0].email);
   await page.getByLabel('Contraseña').fill(fixtures[0].password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await check('login with dedicated cloud fixture', async () => { await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).waitFor({ timeout: 20000 }); });
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await check('login with dedicated cloud fixture', async () => { await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).or(page.getByRole('navigation', { name: 'Modo Carrera' })).first().waitFor({ timeout: 20000 }); });
+  await openCareer(page);
   await check('live dashboard and persisted match', async () => {
     await page.getByRole('heading', { name: /La próxima oportunidad\.|El partido sigue\.|El próximo capítulo\./ }).waitFor({ timeout: 20000 });
     await page.getByRole('heading', { name: 'Tabla de posiciones' }).waitFor();
@@ -55,7 +56,7 @@ try {
     }
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await check('session and game survive browser reload', async () => { await page.getByRole('heading', { name: /La próxima oportunidad\.|El partido sigue\.|El próximo capítulo\./ }).waitFor({ timeout: 20000 }); });
   await page.getByText('Relato alternativo').waitFor({ timeout: 20000 });
   await page.setViewportSize({ width: 390, height: 844 });

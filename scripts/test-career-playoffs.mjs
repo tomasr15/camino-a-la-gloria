@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -57,8 +58,7 @@ await page.route(api+'/**',async route=>{
 mkdirSync('tmp/playoffs',{recursive:true});
 async function dashboard() {
   await page.goto(base+'/carrera');
-  const load=page.getByRole('button',{name:'Cargar mi carrera',exact:true});
-  await load.click();
+  await openCareer(page);
   await page.getByRole('navigation',{name:'Modo Carrera'}).waitFor();
 }
 try {
@@ -160,7 +160,7 @@ try {
   assert.ok(state.playoffs.celebrationPending);version++;
   await dashboard();await page.getByRole('dialog').waitFor();
   await page.reload();
-  const load=page.getByRole('button',{name:'Cargar mi carrera',exact:true});await load.click();
+  await openCareer(page);
   await page.getByRole('dialog').waitFor();
   await page.getByRole('dialog').locator('svg').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('dialog img')).every(img=>img.complete));

@@ -24,6 +24,12 @@ export function readDraft(key: string, club: Club, previous?: Selection): Select
 export function saveDraft(key: string, selection: Selection): boolean {
   try { localStorage.setItem(key, JSON.stringify(selection)); return true; } catch { return false; }
 }
+/** Swaps injured starters for the best healthy substitute of the same position. */
+export function withoutInjured(club: Club, selection: Selection, injured: readonly string[]): Selection {
+  if (!selection.lineup.some(id => injured.includes(id))) return selection;
+  const healthy = { ...club, players: club.players.filter(player => !injured.includes(player.id)) };
+  return fitFormation(healthy, { ...selection, lineup: selection.lineup.filter(id => !injured.includes(id)) }, selection.formation);
+}
 export function fitFormation(club: Club, selection: Selection, formation: Formation): Selection {
   const counts = formationCounts(formation);
   const recommended = bestLineup(club, formation);

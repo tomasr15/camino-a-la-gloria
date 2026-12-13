@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import { chromium } from 'playwright';
 import { initialize, publicView, transition, nextShot } from '../supabase/functions/_shared/game/engine.ts';
 import { bestLineup, clubs } from '../supabase/functions/_shared/game/data.ts';
@@ -49,7 +50,7 @@ await page.route(api + '/**', async (route) => {
         return reply({ error: 'probe' }, 503);
     return reply(session);
 });
-async function dashboard() { await page.goto(base + '/carrera'); await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click(); await page.getByRole('heading', { name: 'Próximo partido', exact: true }).waitFor(); }
+async function dashboard() { await page.goto(base + '/carrera'); await openCareer(page); await page.getByRole('heading', { name: 'Próximo partido', exact: true }).waitFor(); }
 try {
     await dashboard();
     await page.getByRole('button', { name: 'Jugar partido', exact: false }).click();

@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -64,13 +65,13 @@ const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
 async function openPregame() {
   await page.goto(`${baseURL}/carrera`);
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('button', { name: 'Simular partido', exact: false }).click();
   await page.getByRole('button', { name: 'Empezar partido', exact: true }).waitFor();
 }
 try {
   await page.goto(`${baseURL}/carrera`);
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('heading', { name: 'La carrera te espera.' }).waitFor();
   failReadsRemaining = 0;
   await page.getByRole('button', { name: 'Volver a intentar', exact: true }).click();

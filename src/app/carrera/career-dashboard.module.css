@@ -518,3 +518,4 @@
 @media (prefers-reduced-motion: no-preference) {
   .actions button, .quickAction, .nav button, .more, .backToCentral { transition: background .15s ease, border-color .15s ease, color .15s ease, filter .15s ease, transform .1s ease; }
 }
+.actions .blockedHint{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:0;font-size:12px;line-height:1.4;color:var(--ink);background:#18261ef5;border:1px solid #d3ef6a55;border-radius:6px;padding:8px 12px}.actions .blockedHint button{display:inline;padding:0;border:0;border-radius:0;background:none;color:var(--lime);font-size:12px;font-weight:700;gap:0}

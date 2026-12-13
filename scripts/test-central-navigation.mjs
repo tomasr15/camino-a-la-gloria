@@ -1,3 +1,4 @@
+import { openCareer } from './career-entry.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -66,7 +67,7 @@ async function checkLayout(width, height) {
 }
 try {
   await page.goto(base + '/carrera');
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await page.getByRole('heading', { name: 'Próximo partido', exact: true }).waitFor();
   assert.match(await training().innerText(), /0\/2 jugadores/);
   assert.match(await office().innerText(), /1 actividad disponible/);
@@ -88,7 +89,7 @@ try {
   assert.equal(commands.length, 0, 'Opening training does not commit game decisions');
   // Reload leaves this untouched fixture intact, just as leaving before a result.
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await office().click();
   await page.getByRole('region', { name: 'Oficina del DT', exact: true }).waitFor();
   assert.equal(await page.getByRole('heading', { name: /^Entrenamiento/ }).count(), 0);
@@ -97,7 +98,7 @@ try {
   await page.getByRole('dialog', { name: 'Oficina del DT', exact: true }).waitFor();
   assert.equal(commands.length, 0, 'Opening office does not commit game decisions');
   await page.reload();
-  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await openCareer(page);
   await settings().click({ position: { x: 5, y: 5 } });
   await page.getByRole('heading', { name: 'Así se ven tus jugadores.', exact: true }).waitFor();
   await central();

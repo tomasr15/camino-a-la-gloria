@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clubs, bestLineup } from '../supabase/functions/_shared/game/data';
-import { draftKey, fitFormation, readDraft, validSelection } from '../src/lib/lineup-draft';
+import { draftKey, fitFormation, readDraft, validSelection, withoutInjured } from '../src/lib/lineup-draft';
 
 const club = clubs[0];
 const selection = { formation: '4-4-2' as const, tactic: 'balanced' as const, lineup: bestLineup(club, '4-4-2') };
@@ -28,5 +28,17 @@ describe('lineup draft safety', () => {
     expect(draftKey('career-b', 'data', 1, club.id)).not.toBe(a);
     expect(draftKey('career-a', 'data', 2, club.id)).not.toBe(a);
     expect(draftKey('career-a', 'other-data', 1, club.id)).not.toBe(a);
+  });
+});
+
+describe('withoutInjured', () => {
+  it('replaces injured starters with healthy players of the same position', () => {
+    const keeper = club.players.find(p => p.position === 'GK' && selection.lineup.includes(p.id))!.id;
+    const defender = club.players.find(p => p.position === 'DEF' && selection.lineup.includes(p.id))!.id;
+    const healed = withoutInjured(club, selection, [keeper, defender]);
+    expect(validSelection(club, healed)).toBe(true);
+    expect(healed.lineup).not.toContain(keeper);
+    expect(healed.lineup).not.toContain(defender);
+    expect(withoutInjured(club, selection, [])).toBe(selection);
   });
 });
