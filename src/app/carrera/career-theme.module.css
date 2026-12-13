@@ -5,3 +5,34 @@
 .shell[data-career-theme=unknown]>main{background:transparent}
 .loading{min-height:100dvh;display:grid;place-items:center;margin:0;padding:24px;color:var(--muted);font-size:14px}
 @media(max-width:650px){.shell[data-career-theme]{background-attachment:scroll}}
+
+/* Every Carrera route (menu, match, loading) themes the document scrollbar the same way; nested game panels keep their own. */
+:global(html):has(.shell) {
+  scrollbar-width: thin;
+  scrollbar-color: #526344 #101710;
+}
+@supports selector(::-webkit-scrollbar) {
+  :global(html):has(.shell) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  :global(html):has(.shell)::-webkit-scrollbar {
+    width: 6px;
+    background: #101710;
+  }
+  :global(html):has(.shell)::-webkit-scrollbar-track {
+    background: #101710;
+  }
+  :global(html):has(.shell)::-webkit-scrollbar-thumb {
+    background: #526344;
+    border-radius: 999px;
+  }
+  :global(html):has(.shell)::-webkit-scrollbar-thumb:hover {
+    background: var(--lime);
+  }
+  :global(html):has(.shell)::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}

@@ -40,8 +40,9 @@ async function openTraining(){
 }
 async function refresh(){
  version++;
- await page.getByRole('button',{name:'Actualizar ↻',exact:true}).click();
- await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Actualizar ↻')?.disabled);
+  const before = Number(await page.locator('main[data-refreshes]').getAttribute('data-refreshes'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(count => Number(document.querySelector('main[data-refreshes]')?.getAttribute('data-refreshes')) > count && document.querySelector('main[data-refreshes]')?.getAttribute('aria-busy') === 'false', before);
 }
 try {
  await openTraining();
