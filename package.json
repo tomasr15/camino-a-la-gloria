@@ -40,7 +40,9 @@
     "test:shared-training-http": "node --experimental-transform-types scripts/test-shared-training-http.mjs",
     "test:player-photos": "node --experimental-transform-types scripts/test-player-photos.mjs",
     "test:office-screen": "node --experimental-transform-types scripts/test-office-screen.mjs",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:career-delete": "node --experimental-transform-types scripts/test-career-delete.mjs",
+    "test:career-delete-browser": "node --experimental-transform-types scripts/test-career-delete-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.2",

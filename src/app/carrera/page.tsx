@@ -1,16 +1,19 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { errorStatus, invokeFunction, withReference } from "@/lib/functions";
 import { getSupabase } from "@/lib/supabase";
 import CareerDashboard from './career-dashboard';
 import { CareerLoading, useCareerTheme } from './career-theme';
+import DeleteCareerDialog from './delete-career-dialog';
+import styles from './career-entry.module.css';
 
 type Career = { id: string; manager_name: string; reputation: number; created_at: string };
 export default function CareerPage() {
   const { confirmTheme, showEntryTheme } = useCareerTheme();
   const [session, setSession] = useState<Session | null>(null);
+  const sessionIdentity = useRef<string | null>(null);
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.startsWith("replace-"));
   const [ready, setReady] = useState(!configured);
   const [busy, setBusy] = useState(false);
@@ -18,11 +21,14 @@ export default function CareerPage() {
   const [careers, setCareers] = useState<Career[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [returning, setReturning] = useState(true);
+  const [returning, setReturning] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Career | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   useEffect(() => {
     const client = getSupabase();
     if (!client) return;
     client.auth.getSession().then(({ data }) => {
+      sessionIdentity.current = data.session?.user.id ?? null;
       setSession(data.session);
       const fromMatch = Boolean(data.session && new URLSearchParams(window.location.search).get('volver') === 'partido');
       setReturning(fromMatch);
@@ -30,14 +36,17 @@ export default function CareerPage() {
       setReady(true);
     });
     const { data } = client.auth.onAuthStateChange((event, value) => {
+      sessionIdentity.current = value?.user.id ?? null;
       setSession(value);
-      if (event === 'SIGNED_OUT') { showEntryTheme(); setCareers([]); setLoaded(false); setReturning(false); }
+      if (event === 'SIGNED_OUT') { showEntryTheme(); setCareers([]); setLoaded(false); setReturning(false); setDeleteTarget(null); setDeleteError(''); setBusy(false); setMessage(''); }
     });
     return () => data.subscription.unsubscribe();
   }, [showEntryTheme]);
 
   useEffect(() => {
-    if (!session?.user.id || new URLSearchParams(window.location.search).get('volver') !== 'partido') return;
+    // Only an already-authenticated return from a match may resume automatically.
+    // Signing in on an old return URL still requires "Cargar mi carrera".
+    if (!returning || !session?.user.id) return;
     let cancelled = false;
     void invokeFunction<{ careers: Career[] }>(getSupabase()!, "careers", { method: "GET" }).then(result => {
       if (cancelled) return;
@@ -51,7 +60,7 @@ export default function CareerPage() {
       if (!cancelled) setMessage("No pudimos cargar tu carrera. Usá Cargar mi carrera para reintentar.");
     });
     return () => { cancelled = true; };
-  }, [session?.user.id]);
+  }, [returning, session?.user.id]);
 
   async function loadCareers() {
     confirmTheme(null);
@@ -77,6 +86,41 @@ export default function CareerPage() {
     } catch { setMessage(mode === "login" ? "No pudimos iniciar sesión. Verificá tus datos y la confirmación de tu correo." : "No pudimos completar el registro. Probá nuevamente en unos minutos."); }
     finally { setBusy(false); }
   }
+  async function prepareDeletion() {
+    const userId = sessionIdentity.current;
+    if (!userId || busy) return;
+    setBusy(true); setMessage(''); setDeleteError('');
+    let requestId: string | null = null;
+    try {
+      // Inspect the saved career without opening the dashboard.
+      const result = await invokeFunction<{ careers: Career[] }>(getSupabase()!, 'careers', { method: 'GET' });
+      if (sessionIdentity.current !== userId) return;
+      requestId = result.requestId;
+      if (result.error || !result.data) throw result.error;
+      const target = result.data.careers[0];
+      if (target) setDeleteTarget(target);
+      else { setLoaded(true); setMessage('No tenés una carrera guardada. Podés crear la primera.'); }
+    } catch {
+      if (sessionIdentity.current === userId) setMessage(withReference('No pudimos consultar tu carrera. Volvé a intentar.', requestId));
+    } finally { if (sessionIdentity.current === userId) setBusy(false); }
+  }
+  async function deleteCareer() {
+    const userId = sessionIdentity.current, target = deleteTarget;
+    if (!userId || !target || busy) return;
+    setBusy(true); setDeleteError('');
+    let requestId: string | null = null;
+    try {
+      const result = await invokeFunction<{ deleted: boolean }>(getSupabase()!, 'careers', { method: 'DELETE', body: { careerId: target.id } });
+      if (sessionIdentity.current !== userId) return;
+      requestId = result.requestId;
+      // A retry of an already-deleted ID must never target a replacement career.
+      if (result.error ? errorStatus(result.error) !== 404 : !result.data?.deleted) throw result.error;
+      setDeleteTarget(null); setCareers([]); setLoaded(true); setReturning(false); showEntryTheme();
+      setMessage('Tu carrera fue eliminada. Podés crear una nueva con esta misma cuenta.');
+    } catch {
+      if (sessionIdentity.current === userId) setDeleteError(withReference('No pudimos confirmar la eliminación. Reintentá.', requestId));
+    } finally { if (sessionIdentity.current === userId) setBusy(false); }
+  }
   async function createCareer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
     const managerName = String(new FormData(event.currentTarget).get("managerName")).trim();
@@ -99,7 +143,8 @@ export default function CareerPage() {
   if (!ready || (configured && returning && !loaded && !message)) return <CareerLoading/>;
 
   return <main className="wrap workspace"><p className="eyebrow">TU HISTORIA</p><h1>Todo empieza<br />con tu nombre.</h1><p className="lead">Creá tu perfil de director técnico y guardá tu primera carrera.</p>
-    {!ready ? <p role="status">Cargando sesión…</p> : !configured ? <section className="panel"><h2>Estamos preparando el vestuario.</h2><p>El registro todavía no está habilitado en este entorno. Volvé cuando el servicio esté conectado.</p><Link href="/estado">Consultar el estado del servicio →</Link></section> : !session ? <section className="panel"><div className="tabs"><button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Iniciar sesión</button><button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setMessage(""); }}>Crear cuenta</button></div><form onSubmit={authenticate}><label htmlFor="email">Correo electrónico</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={254}/><label htmlFor="password">Contraseña</label><input id="password" name="password" type="password" minLength={8} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} required/><p className="fine">Usá al menos 8 caracteres.</p><button className="button" disabled={busy}>{busy ? "Un momento…" : mode === "login" ? "Entrar" : "Crear mi cuenta"}</button></form></section> : <section className="panel"><div className="session-line"><span>Sesión iniciada</span><button className="text-button" disabled={busy} onClick={async () => { const { error } = await getSupabase()!.auth.signOut(); setMessage(error ? "No pudimos cerrar la sesión. Volvé a intentar." : ""); }}>Cerrar sesión</button></div><button className="button secondary" disabled={busy} onClick={loadCareers}>{busy ? "Cargando…" : "Cargar mi carrera"}</button>{careers.length ? careers.map(career => <article className="career-card" key={career.id}><p className="eyebrow">DIRECTOR TÉCNICO</p><h2>{career.manager_name}</h2><p>Reputación inicial <strong>{career.reputation}</strong></p><p className="fine">Carrera guardada. Próximamente: ofertas de clubes y simulación de partidos.</p></article>) : <><p>{loaded ? "Todavía no creaste una carrera." : "Cargá tu carrera existente o creá la primera."}</p><form onSubmit={createCareer}><label htmlFor="managerName">Nombre del director técnico</label><input id="managerName" name="managerName" minLength={2} maxLength={60} required placeholder="¿Cómo te llama la hinchada?"/><button className="button" disabled={busy}>Guardar mi primera carrera ↗</button></form></>}<p className="fine">Una carrera por cuenta. Esta entrega permite crearla y recuperarla; el juego se ampliará en las próximas versiones.</p></section>}
+    {!ready ? <p role="status">Cargando sesión…</p> : !configured ? <section className="panel"><h2>Estamos preparando el vestuario.</h2><p>El registro todavía no está habilitado en este entorno. Volvé cuando el servicio esté conectado.</p><Link href="/estado">Consultar el estado del servicio →</Link></section> : !session ? <section className="panel"><div className="tabs"><button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Iniciar sesión</button><button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setMessage(""); }}>Crear cuenta</button></div><form onSubmit={authenticate}><label htmlFor="email">Correo electrónico</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={254}/><label htmlFor="password">Contraseña</label><input id="password" name="password" type="password" minLength={8} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} required/><p className="fine">Usá al menos 8 caracteres.</p><button className="button" disabled={busy}>{busy ? "Un momento…" : mode === "login" ? "Entrar" : "Crear mi cuenta"}</button></form></section> : <section className="panel"><div className="session-line"><span>Sesión iniciada</span><button className="text-button" disabled={busy} onClick={async () => { const { error } = await getSupabase()!.auth.signOut(); setMessage(error ? "No pudimos cerrar la sesión. Volvé a intentar." : ""); }}>Cerrar sesión</button></div><div className={styles.actions}><button className="button secondary" disabled={busy} onClick={loadCareers}>{busy ? "Cargando…" : "Cargar mi carrera"}</button><button type="button" className={styles.trash} aria-label="Eliminar carrera" title="Eliminar carrera" disabled={busy || (loaded && !careers.length)} onClick={() => void prepareDeletion()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>{careers.length ? careers.map(career => <article className="career-card" key={career.id}><p className="eyebrow">DIRECTOR TÉCNICO</p><h2>{career.manager_name}</h2><p>Reputación inicial <strong>{career.reputation}</strong></p><p className="fine">Carrera guardada.</p></article>) : <><p>{loaded ? "Todavía no creaste una carrera." : "Cargá tu carrera existente o creá la primera."}</p><form onSubmit={createCareer}><label htmlFor="managerName">Nombre del director técnico</label><input id="managerName" name="managerName" minLength={2} maxLength={60} required placeholder="¿Cómo te llama la hinchada?"/><button className="button" disabled={busy}>Guardar mi primera carrera ↗</button></form></>}<p className="fine">Una carrera por cuenta. Podés eliminarla para empezar otra con esta misma cuenta.</p></section>}
+    {deleteTarget && <DeleteCareerDialog managerName={deleteTarget.manager_name} busy={busy} error={deleteError} onCancel={() => setDeleteTarget(null)} onConfirm={() => void deleteCareer()}/>}
     <p className="feedback" role="status" aria-live="polite">{message}</p>
   </main>;
 }

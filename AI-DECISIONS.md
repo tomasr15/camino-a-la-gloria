@@ -350,3 +350,26 @@ Estado: propuesta e implementación asistidas. **Revisión técnica completada e
 - **Condiciones de uso (issue #6):** Julian aportó los términos de API-Football; con ellos se agrega a `docs/dataset.md` la sección «Condiciones de uso de API-Football»: uso permitido para proyectos propios sin reventa, escudos y fotos solo para identificar, sin licencia de publicación de datos, cuenta y clave personales.
 - **Límites y seguimiento:** quedan fuera los ítems de proceso y documentación del issue (PR cruzado, Kanban, actualización de arquitectura y gestión, evidencia por script, informe y ensayo de la demo). El reporte privado de vulnerabilidades requiere activarlo en la configuración del repositorio.
 - **Validación/corrección humana:** pendiente.
+
+## AI-034 · Colores de Entrenamiento y Oficina del DT durante playoffs
+
+- **Pedido/herramienta:** Tomás pidió a Codex el 13/12/2026 que Entrenamiento y Oficina del DT usen los mismos colores que el estilo de playoffs.
+- **Decisiones:** con el tema de playoffs activo, los paneles de plantel, la leyenda de entrenamiento, las tarjetas de actividades y el diálogo de resultado de Oficina usan el mismo degradado oscuro de Central; bordes, filtros, selección, contador, iconos, estadísticas y scroll usan sus tonos dorados. Las fotografías conservan su contenido con superposiciones cálidas. Los botones mantienen el degradado compartido con «Jugar partido». Los colores semánticos de estado siguen distinguiendo forma, entrenamiento normal y lesión. Los estilos se limitan al tema de playoffs.
+- **Validación:** `npm run check` aprobado con lint, tipos, 264 pruebas con cobertura y build. Los ocho recorridos de navegador del job `browser` pasan; Oficina se volvió a verificar tras aplicar sus estilos. Revisión visual de ambas pantallas en 1440×900 y 390×844, sin desborde horizontal, y del resultado de Oficina con una respuesta interceptada de solo lectura. Los botones coinciden en fondo y texto con Central. Capturas y logs locales en `tmp/`.
+- **Límites:** cambio de estilos, sin modificaciones del motor, backend, datos ni reglas de las actividades. Entrega junto con AI-035 y AI-036 en `feat/gestion-carrera-y-playoffs`.
+- **Validación/corrección humana:** pendiente.
+
+## AI-035 · Carga manual después de iniciar sesión
+
+- **Pedido/herramienta:** Tomás pidió a Codex el 13/12/2026 mantener una carrera por cuenta y exigir pulsar «Cargar mi carrera» después de iniciar sesión.
+- **Decisiones:** el retorno automático desde un partido depende de haber recuperado una sesión ya existente al montar la pantalla. Iniciar sesión después, aunque quede `?volver=partido` en la dirección, espera la carga explícita. Se conserva el regreso directo a Central desde el partido de una sesión activa.
+- **Validación:** recorrido de Carrera ampliado para cerrar sesión en una dirección de retorno, iniciar sesión, comprobar que no se consulta la carrera automáticamente y cargarla mediante el botón. Comprobaciones de aplicación y navegador registradas junto a AI-036.
+- **Validación/corrección humana:** pendiente.
+
+## AI-036 · Eliminar una carrera para empezar otra
+
+- **Pedido/herramienta:** Tomás pidió a Codex el 13/12/2026 añadir una papelera en la misma pantalla de «Cargar mi carrera», para eliminar la partida y poder crear otra.
+- **Decisiones:** la papelera consulta la carrera sin abrirla y presenta un diálogo nativo con el nombre del DT, aviso de pérdida del progreso y foco inicial en Cancelar. Solo al confirmar envía `DELETE careers` con el ID elegido. La nueva RPC `delete_career(uuid)` verifica el propietario, bloquea la carrera y elimina su progreso y crónicas en una transacción, conservando Auth y el consumo global de narrativa. Se mantiene la unicidad por usuario. El ID explícito evita que un reintento borre una partida creada después. Si falla, el diálogo permite reintentar y no muestra éxito anticipado.
+- **Validación:** `npm run check` con 277 pruebas, cobertura y build; 48 comprobaciones SQL; integración real de HTTP/PostgreSQL con cuentas descartables locales (limpieza del progreso, aislamiento, conservación de cuenta, reemplazo jugable y rechazo de un reintento antiguo). Los nueve recorridos de navegador pasan. El nuevo recorrido valida papelera, confirmación, Cancelar/Escape, respuesta 503 y reintento, conservación de sesión y creación de otra carrera. También se comprobó desde la interfaz contra el backend local real el ingreso en una dirección de retorno antigua, la carga manual, la cancelación del borrado, su confirmación y la creación de otra carrera; evidencia en `tmp/real-delete-ui-verification.json`.
+- **Entrega:** implementación y migración aplicadas solo en local; producción requiere aplicar `20261213000100_delete_career.sql` y redesplegar `careers`. La cuenta local de playoffs del usuario se conserva; las eliminaciones de prueba usan filas descartables.
+- **Validación/corrección humana:** pendiente.

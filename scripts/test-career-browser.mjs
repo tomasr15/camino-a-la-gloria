@@ -10,7 +10,7 @@ const playwrightModule = await import(playwrightPath.startsWith('file:') ? playw
 const { chromium } = playwrightModule.default ?? playwrightModule;
 const baseURL = process.env.CAREER_BASE_URL ?? 'http://localhost:3100';
 const supabaseURL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://demo.supabase.co';
-let state = null, version = 0;
+let state = null, version = 0, careerReads = 0;
 const receipts = new Map(), decisions = [], narrativeCalls = [];
 let narrativeMode = 'success';
 const errors = [];
@@ -25,6 +25,7 @@ await page.route(`${supabaseURL}/**`, async route => {
   const reply = (data, status = 200) => route.fulfill({ status, headers, body: JSON.stringify(data) });
   if (req.method() === 'OPTIONS') return reply({});
   if (url.includes('/functions/v1/careers')) {
+    careerReads++;
     await new Promise(resolve => setTimeout(resolve, 250));
     return reply({ careers: [{ id: 'career-test', manager_name: 'Tomás', reputation: 20, created_at: '2026-01-01' }] });
   }
@@ -207,6 +208,21 @@ try {
   await page.goto(`${baseURL}/carrera/partido`);
   await page.getByRole('heading', { name: 'Final del encuentro' }).waitFor({ state: 'attached' });
   assert(await page.getByRole('button', { name: 'Empezar ▸', exact: true }).count() === 0 && state.results.length === committedResults, 'Reentry shows saved final without replay or duplicate results');
+  // A stale match-return URL must not load a career after a fresh sign-in.
+  await page.goto(`${baseURL}/carrera?volver=partido`);
+  await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  await page.getByLabel('Correo electrónico', { exact: true }).waitFor();
+  const readsBeforeLogin = careerReads;
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(session.user.email);
+  await page.getByLabel('Contraseña', { exact: true }).fill('Test-password8!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.waitForLoadState('networkidle');
+  assert(await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).isVisible(), 'Signing in must wait for an explicit career load, even on a match-return URL');
+  assert(careerReads === readsBeforeLogin, 'Signing in must not request the saved career automatically');
+  await page.getByRole('button', { name: 'Cargar mi carrera', exact: true }).click();
+  await page.getByRole('heading', { name: 'Próximo partido' }).waitFor();
+  assert(careerReads === readsBeforeLogin + 1, 'The saved career loads when explicitly requested');
   assert(errors.length === 0, `Browser exceptions: ${errors.join('; ')}`);
   writeFileSync(`${screenshotDir}/career-browser.json`, JSON.stringify({ date: new Date().toISOString(), environment: 'Local Next.js; all Supabase HTTP intercepted; real deterministic game engine; synthetic session; explicit kickoff and match route; no Gemini/live Supabase calls', passed: true, checks: ['editor formation and tactic', 'invalid lineup disables start', 'recommended lineup valid', 'draft survives reload', 'start command carries selected formation/tactic/11 players', 'explicit kickoff for manual and automatic modes', 'match route and automatic return to career', 'final shot notice disappears', 'manual shot uses animated meter and confirmed engine event', 'mobile 390px navigation/editor without horizontal overflow', 'match flow opens a minigame with tutorial and resolves automatically', 'no page errors'] }, null, 2));
   console.log('PASS career browser flow (intercepted API, real local engine)');

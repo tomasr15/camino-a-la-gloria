@@ -46,3 +46,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .action { transition: filter .15s; }
 }
+
+:global([data-career-theme="title"]) .modal {
+  background: linear-gradient(120deg, #1c1913f5, #0f0e0cef);
+  border-color: var(--line);
+}
+:global([data-career-theme="title"]) .modal::backdrop { background: #0505045c; }
+:global([data-career-theme="title"]) :is(.check, .score strong) { color: var(--lime); }
+:global([data-career-theme="title"]) :is(.header p, .score span, .score small) { color: var(--muted); }
+:global([data-career-theme="title"]) .effect { border-color: var(--line); color: var(--ink); }
