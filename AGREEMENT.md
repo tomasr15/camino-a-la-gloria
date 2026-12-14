@@ -24,4 +24,4 @@ Cada integrante firma con **su propio commit**: completa su fila (fecha y usuari
 | --- | --- | --- |
 | Julián Coloma | [@JulianColoma](https://github.com/JulianColoma) | 13/12/2026 |
 | Lucas Modernell | | |
-| Tomás Rosato | | |
+| Tomás Rosato | [@tomasr15](https://github.com/tomasr15) | 14/12/2026 |
